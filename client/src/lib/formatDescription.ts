@@ -75,12 +75,12 @@ export function formatDescriptionHtml(content: string): string {
       const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
       if (headingMatch) {
         const level = headingMatch[1].length;
-        blocks.push(`<h${level}>${headingMatch[2]}</h${level}>`);
+        blocks.push(`<h${level} dir="auto">${headingMatch[2]}</h${level}>`);
         continue;
       }
 
       if (line.trim()) {
-        blocks.push(`<p>${line}</p>`);
+        blocks.push(`<p dir="auto">${line}</p>`);
       } else {
         blocks.push("<p><br></p>");
       }

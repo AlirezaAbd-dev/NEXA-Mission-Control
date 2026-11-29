@@ -880,6 +880,15 @@ a, button, input, select, textarea, [role="button"], .touch-manipulation {
   background: var(--nexa-brand-surface-deep, var(--color-app-muted));
 }
 
+[data-task-description] > [data-description-spacer] {
+  block-size: 0.5rem;
+  margin-block: 0 !important;
+}
+
+[data-task-description] > [data-description-spacer] + [data-description-spacer] {
+  display: none;
+}
+
 @media (max-width: 1023px) {
   [data-compact-editor] :is(button:not([data-editor-common]), [data-editor-advanced-group]) {
     display: none;

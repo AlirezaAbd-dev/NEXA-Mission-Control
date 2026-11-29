@@ -71,8 +71,15 @@ function CardDescriptionEditor({ card, userId }: CardDescriptionProps & { userId
         />
       ) : (
         <div
-          className="tiptap-content min-w-0 max-w-[45rem] overflow-x-auto text-sm leading-relaxed wrap-anywhere text-foreground"
-          dangerouslySetInnerHTML={{ __html: formattedHtml }}
+          data-task-description=""
+          dir="auto"
+          className="tiptap-content min-w-0 overflow-x-auto text-sm leading-relaxed wrap-anywhere text-foreground"
+          dangerouslySetInnerHTML={{
+            __html: formattedHtml.replace(
+              /<p(?: dir=["'](?:auto|ltr|rtl)["'])?>\s*(?:<br\s*\/?>\s*)?<\/p>/gi,
+              '<p data-description-spacer aria-hidden="true"></p>',
+            ),
+          }}
         />
       )}
     </div>
