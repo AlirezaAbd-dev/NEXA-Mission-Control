@@ -79,7 +79,7 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, compa
       data-drag-preview={preview ? "" : undefined}
       style={style}
       aria-hidden={preview || undefined}
-      className={`relative min-w-0 rounded-xl bg-[var(--nexa-surface-l1)] overflow-hidden border border-[var(--nexa-divider)] group focus-within:ring-1 focus-within:ring-primary/60 ${highlighted ? "ring-2 ring-primary/60" : ""}`}
+      className={`relative min-w-0 overflow-hidden rounded-xl border border-[var(--nexa-divider)] bg-[var(--nexa-surface-l1)] group focus-within:ring-1 focus-within:ring-primary/60 ${compact ? "transition-colors hover:bg-[var(--nexa-surface-l2)]" : ""} ${highlighted ? "ring-2 ring-primary/60" : ""}`}
     >
       {!preview && <Button type="button" variant="ghost" data-card-surface="" aria-labelledby={titleId} {...pointerDragListeners}
         onClick={() => openCardModal(card.id)}
@@ -103,7 +103,7 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, compa
         </div>
       )}
 
-      <div className={compact ? "px-2 py-1.5" : "space-y-2 p-3"}>
+      <div className={compact ? "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5 gap-y-1 py-2 ps-2.5 pe-0.5" : "space-y-2 p-3"}>
         {/* Labels & Template Indicator */}
         {!compact && (card.is_template || card.labels.length > 0) && <div className="flex flex-wrap items-center gap-1">
           {card.is_template && (
@@ -121,22 +121,23 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, compa
           <span className="text-[11px] text-warning">{tr("No updates for 14+ days")}</span>
         )}
         {/* Title */}
-        <div className={`flex gap-1 ${compact ? "items-center" : "items-start"}`}>
-          <h4 id={titleId} dir="auto" className={`min-w-0 flex-1 wrap-anywhere px-1 text-start text-sm font-semibold ${compact ? "line-clamp-2 leading-relaxed" : "py-1 leading-relaxed"}`}>
+        <div className={compact ? "contents" : "flex items-start gap-1"}>
+          <h4 id={titleId} dir="auto" className={`min-w-0 wrap-anywhere text-start text-sm font-semibold leading-relaxed ${compact ? "col-start-1 row-start-1 line-clamp-2" : "flex-1 px-1 py-1"}`}>
             {card.title}
           </h4>
-          {!preview && <div className="relative z-20 flex shrink-0 items-center">
+          {!preview && <div className={`relative z-20 flex shrink-0 items-center ${compact ? `col-start-2 row-start-1 ${hasMetadata ? "row-span-2" : ""}` : ""}`}>
             <Button type="button" variant="ghost" size="icon" ref={setActivatorNodeRef} {...attributes} {...listeners}
               onClick={() => openCardModal(card.id)}
-              className="size-11 sm:size-8 touch-none cursor-grab p-1 text-foreground/75"
+              className="size-11 touch-none cursor-grab p-1 text-muted-foreground lg:size-8"
               aria-label={tr("Drag task: {title}", { title: card.title })}><GripVertical size={16} aria-hidden="true" /></Button>
             {onMove && <Dropdown ariaLabel={tr("Task actions: {title}", { title: card.title })}
+              triggerClassName={compact ? "size-11 justify-center text-muted-foreground hover:bg-muted" : undefined}
               trigger={<MoreHorizontal size={16} aria-hidden="true" />} items={[{ id: "move", label: tr("Move to column"), onClick: onMove }]} />}
           </div>}
         </div>
 
         {/* Meta badges & assignees */}
-        {hasMetadata && <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? "px-1" : "pt-1"}`}>
+        {hasMetadata && <div className={`flex min-w-0 flex-wrap items-center justify-between gap-2 ${compact ? "col-start-1 row-start-2" : "pt-1"}`}>
           <div className="flex items-center gap-1.5 text-muted-foreground text-xs flex-wrap">
             {card.priority !== "no_priority" && <PriorityBadge priority={card.priority} />}
 

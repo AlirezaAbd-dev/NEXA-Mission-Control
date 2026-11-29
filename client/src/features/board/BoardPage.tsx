@@ -77,13 +77,13 @@ export const BoardPage: React.FC = () => {
     <div
       className={`flex h-full min-h-0 min-w-0 flex-col gap-1 overflow-hidden px-2 pt-[var(--safe-top)] lg:gap-4 lg:p-6 transition-colors duration-300 ${boardThemes[preferences.background || "petrol"] || boardThemes.petrol}`}
     >
-      <div className="flex min-w-0 shrink-0 items-center gap-1 border-b border-border lg:contents">
+      <div className="flex min-w-0 shrink-0 items-center gap-0.5 px-0.5 lg:contents">
         <ViewTabs projectId={projectId} compact={isMobile} />
         <BoardToolbar projectId={projectId} onAdd={() => setAddTo("")} mobile={isMobile} expandedCards={expandedCards}
           onToggleCardDensity={() => setExpandedCards(expanded => !expanded)} latestTask={taskActions}
-        onOrder={board.columns.length > 1 ? () => setOrderOpen(true) : undefined}
-        onMirror={() => setMirrorsOpen(true)}
-        mirrorShortcut={<MirroredTasks projectId={projectId} isOpen={mirrorsOpen} onOpen={() => setMirrorsOpen(true)} onClose={() => setMirrorsOpen(false)} />} />
+          onOrder={board.columns.length > 1 ? () => setOrderOpen(true) : undefined}
+          onMirror={() => setMirrorsOpen(true)}
+          mirrorShortcut={<MirroredTasks projectId={projectId} isOpen={mirrorsOpen} onOpen={() => setMirrorsOpen(true)} onClose={() => setMirrorsOpen(false)} />} />
       </div>
       {addTo !== null && <QuickTaskModal boardContext={{ projectId, workspaceId: project?.workspace_id, columnId: addTo, templates: cards.filter(card => card.is_template), onCreated: setCreatedTask }}
         onClose={() => setAddTo(null)} />}

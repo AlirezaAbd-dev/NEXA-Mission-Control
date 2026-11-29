@@ -164,25 +164,6 @@ export function DropdownContent({
 
   useEffect(() => {
     if (!open) return;
-    const handleClickOutside = (event: PointerEvent) => {
-      const trigger = document.getElementById(triggerId);
-      const content = document.getElementById(contentId);
-      if (
-        trigger &&
-        content &&
-        !trigger.contains(event.target as Node) &&
-        !content.contains(event.target as Node)
-      ) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener("pointerdown", handleClickOutside);
-    return () =>
-      document.removeEventListener("pointerdown", handleClickOutside);
-  }, [open, triggerId, contentId, setOpen]);
-
-  useEffect(() => {
-    if (!open) return;
     const trigger = document.getElementById(triggerId);
     if (!trigger) return;
 
@@ -624,12 +605,6 @@ export function Select({
                     zIndex: 9999,
                   }}
                 >
-                  <button
-                    type="button"
-                    aria-label={tr("Close")}
-                    className="fixed inset-0 z-40 cursor-default bg-transparent w-full h-full"
-                    onClick={() => setOpen(false)}
-                  />
                   <ul
                     id={listId}
                     data-floating-overlay

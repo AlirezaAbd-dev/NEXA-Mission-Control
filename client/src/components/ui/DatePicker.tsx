@@ -150,14 +150,6 @@ export function DatePicker({
         isUp,
       });
     };
-    const outside = (event: PointerEvent) => {
-      if (
-        !containerRef.current?.contains(event.target as Node) &&
-        !popoverRef.current?.contains(event.target as Node) &&
-        !(event.target as Element).closest("[data-floating-overlay]")
-      )
-        setIsOpen(false);
-    };
     const escape = (event: KeyboardEvent) => {
       if (
         event.key === "Escape" &&
@@ -172,12 +164,10 @@ export function DatePicker({
     place();
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
-    document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape, true);
     return () => {
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
-      document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape, true);
     };
   }, [isOpen, type, inputId]);

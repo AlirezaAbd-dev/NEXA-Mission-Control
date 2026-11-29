@@ -9,6 +9,8 @@ export const NexaLogo: React.FC<NexaLogoProps> = ({
   className = "",
   size = 32,
 }) => {
+  const mainGradient = React.useId();
+  const accentGradient = React.useId();
   return (
     <svg
       width={size}
@@ -20,7 +22,7 @@ export const NexaLogo: React.FC<NexaLogoProps> = ({
     >
       <defs>
         <linearGradient
-          id="nexa-grad-main"
+          id={mainGradient}
           x1="0"
           y1="0"
           x2="64"
@@ -32,7 +34,7 @@ export const NexaLogo: React.FC<NexaLogoProps> = ({
           <stop offset="100%" stopColor="var(--nexa-brand-lowlight, #064e3b)" />
         </linearGradient>
         <linearGradient
-          id="nexa-grad-accent"
+          id={accentGradient}
           x1="64"
           y1="0"
           x2="0"
@@ -51,13 +53,13 @@ export const NexaLogo: React.FC<NexaLogoProps> = ({
         height="52"
         rx="14"
         fill="var(--nexa-brand-surface, #0b0c10)"
-        stroke="url(#nexa-grad-main)"
+        stroke={`url(#${mainGradient})`}
         strokeWidth="2.5"
       />
 
-      <path d="M19 44V20L28 35V44H19Z" fill="url(#nexa-grad-main)" />
-      <path d="M26 23L45 44H37L19 23H26Z" fill="url(#nexa-grad-accent)" />
-      <path d="M36 20H45V44L36 29V20Z" fill="url(#nexa-grad-main)" />
+      <path d="M19 44V20L28 35V44H19Z" fill={`url(#${mainGradient})`} />
+      <path d="M26 23L45 44H37L19 23H26Z" fill={`url(#${accentGradient})`} />
+      <path d="M36 20H45V44L36 29V20Z" fill={`url(#${mainGradient})`} />
       <circle
         cx="32"
         cy="32"

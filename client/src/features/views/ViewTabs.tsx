@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router";
 import { ChevronDown, MoreHorizontal, Zap, Settings, FolderOpen } from "lucide-react";
 import { tr, useUiLocale } from "@/i18n";
 import { CustomSelect, Dropdown } from "@/components/ui";
+import { NexaLogo } from "@/components/common/NexaLogo";
 import { useProject } from "@/hooks/project/useProject";
 import { useAuthStore } from "@/stores/auth.store";
 import { isWorkView, projectSection, readWorkView, saveWorkView } from "@/lib/projectNavigation";
@@ -39,9 +40,12 @@ export function ViewTabs({ projectId, compact = false }: { projectId: string; co
       ...views.map(view => ({ label: view.label, path: view.value })),
       ...sections.filter(item => item.value !== "work"),
     ];
-    return <header className="flex min-w-0 flex-1 items-center justify-between gap-1">
-      <h2 className="min-w-0 truncate text-base font-semibold" dir="auto">{project?.name || tr("Project")}</h2>
-      <Dropdown ariaLabel={tr("Project navigation")} trigger={<span className="inline-flex items-center gap-1 px-1.5 text-sm font-medium">{tr("Board")}<ChevronDown size={15} aria-hidden="true" /></span>}
+    return <header className="flex min-w-0 flex-1 items-center justify-between gap-1.5">
+      <div className="flex min-w-0 items-center gap-1.5">
+        <span aria-hidden="true" className="flex shrink-0"><NexaLogo size={23} /></span>
+        <h2 className="min-w-0 truncate text-sm font-bold sm:text-base" dir="auto">{project?.name || tr("Project")}</h2>
+      </div>
+      <Dropdown ariaLabel={tr("Project navigation")} triggerClassName="min-h-11 px-1.5 text-primary" trigger={<span className="inline-flex items-center gap-1 rounded-lg bg-[var(--nexa-brand-surface)] px-2 py-1 text-xs font-semibold">{tr("Board")}<ChevronDown size={14} aria-hidden="true" /></span>}
         items={destinations.map(({ label, path }) => ({ id: path, label, onClick: () => navigate(`/p/${projectId}/${path}`) }))} />
     </header>;
   }

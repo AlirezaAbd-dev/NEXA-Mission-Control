@@ -1,5 +1,6 @@
 import { tr, useUiLocale } from "@/i18n";
 import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
 import {
   Dropdown as NexaDropdown,
   DropdownTrigger,
@@ -18,6 +19,7 @@ export interface DropdownProps {
   items: DropdownItem[];
   align?: "left" | "right";
   className?: string;
+  triggerClassName?: string;
   ariaLabel?: string;
 }
 export function Dropdown({
@@ -25,6 +27,7 @@ export function Dropdown({
   items,
   align = "right",
   className,
+  triggerClassName,
   ariaLabel,
 }: DropdownProps) {
   useUiLocale();
@@ -32,7 +35,7 @@ export function Dropdown({
     <NexaDropdown>
       <DropdownTrigger
         showChevron={false}
-        className="border-0 p-1 shadow-none bg-transparent"
+        className={cn("border-0 p-1 shadow-none bg-transparent", triggerClassName)}
         aria-label={ariaLabel || tr("Open actions")}
       >
         {trigger}

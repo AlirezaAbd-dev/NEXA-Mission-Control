@@ -14,8 +14,11 @@ export function NativeBottomSheet({ open, onClose, title, description, header, f
   const [returnFocus] = useState(() => fullscreen && document.activeElement instanceof HTMLElement ? document.activeElement : null);
   return <Drawer.Root open={open} onOpenChange={value => { if (!value) onClose(); }} handleOnly={fullscreen} repositionInputs shouldScaleBackground={false}>
     <Drawer.Portal>
-      <Drawer.Overlay style={{ zIndex: layer }} className="fixed inset-0 bg-black/60 backdrop-blur-md" />
-      <Drawer.Content onEscapeKeyDown={event => {
+      <Drawer.Overlay data-popup-backdrop="" style={{ zIndex: layer }} className="fixed inset-0 bg-black/60 backdrop-blur-md" onClick={event => {
+        event.stopPropagation();
+        onClose();
+      }} />
+      <Drawer.Content onPointerDownOutside={event => event.preventDefault()} onEscapeKeyDown={event => {
         if (event.target instanceof Element && event.target.closest("[data-dismiss-on-escape]")) {
           event.preventDefault();
         }

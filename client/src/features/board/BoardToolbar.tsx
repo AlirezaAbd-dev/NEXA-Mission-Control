@@ -145,7 +145,8 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({ projectId, onAdd, on
           </Button>
         </>}
         <div className={mobile ? "hidden" : "contents"}>{mirrorShortcut}</div>
-        <Dropdown ariaLabel={tr("Board actions")} trigger={<MoreHorizontal size={18} aria-hidden="true" />} items={[
+        <Dropdown ariaLabel={tr("Board actions")} triggerClassName={mobile ? "size-11 justify-center text-muted-foreground hover:bg-muted" : undefined}
+          trigger={<MoreHorizontal size={18} aria-hidden="true" />} items={[
           ...(mobile ? [
             { id: "add", label: tr("Add task"), icon: <Plus size={15} />, onClick: onAdd },
             { id: "saved", label: tr("Saved views"), icon: <Bookmark size={15} />, onClick: openSavedViews },

@@ -86,7 +86,6 @@ export function SearchableSelect({
     return init;
   });
 
-  const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const defaultId = useId();
   const triggerId = id || defaultId;
@@ -185,24 +184,6 @@ export function SearchableSelect({
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node) &&
-        !document.getElementById(listId)?.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
-    }
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [isOpen, listId]);
-
   useMenuKeyboard(isOpen, triggerId, listId, () => setIsOpen(false));
   const [coords, setCoords] = useState({ top: 0, left: 0, width: 220 });
   useEffect(() => {
@@ -244,7 +225,7 @@ export function SearchableSelect({
   };
 
   return (
-    <div ref={containerRef} className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex flex-col gap-1.5", className)}>
       {label && (
         <label
           htmlFor={triggerId}

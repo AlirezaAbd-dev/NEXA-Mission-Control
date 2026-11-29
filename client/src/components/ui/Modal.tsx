@@ -154,7 +154,8 @@ export const Modal = ({
       {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/60 md:backdrop-blur-md transition-opacity animate-in fade-in duration-200"
-        onClick={onClose}
+        data-popup-backdrop=""
+        onClick={event => { event.stopPropagation(); onClose(); }}
       />
 
       {/* Modal Dialog */}

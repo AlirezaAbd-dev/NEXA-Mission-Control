@@ -102,7 +102,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
       <div
         ref={setNodeRef}
         data-column-id={column.id}
-        className={`w-full ${collapsed ? "lg:w-44 self-start" : "lg:w-80 h-full"} shrink-0 flex min-h-0 flex-col rounded-xl bg-[var(--nexa-surface-l2)]/75 transition-colors shadow-[var(--nexa-elevation-subtle)] ${
+        className={`w-full ${collapsed ? "lg:w-44 self-start" : "lg:w-80 h-full"} shrink-0 flex min-h-0 flex-col transition-colors ${picker ? "rounded-2xl bg-[var(--nexa-surface-l0)]" : "rounded-xl bg-[var(--nexa-surface-l2)]/75 shadow-[var(--nexa-elevation-subtle)]"} ${
           exceeded
             ? "ring-2 ring-warning/50"
             : isOver
@@ -111,7 +111,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
         }`}
       >
         {/* Column Header */}
-        <div className={`flex shrink-0 items-center justify-between gap-1 border-b border-border ${picker ? "px-1 py-0.5" : "px-3 py-1.5"}`}>
+        <div className={`flex shrink-0 items-center justify-between gap-1 border-border ${picker ? "rounded-2xl border bg-card px-1 py-0.5" : "border-b px-3 py-1.5"}`}>
           {picker ? <div className="min-w-0 flex-1">
             <h3 dir="auto" className="sr-only">{column.name}</h3>
             {picker}
@@ -142,6 +142,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
 
             <Dropdown
               ariaLabel={tr("Column actions: {column}", { column: column.name })}
+              triggerClassName={picker ? "size-11 justify-center text-muted-foreground hover:bg-muted" : undefined}
               trigger={
                 <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
               }
@@ -171,7 +172,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
           <ArrowDownWideNarrow size={14} aria-hidden="true" />{sortOptions.find(option => option.value === sort)?.label}
         </Button>}
         {collapsed ? <Button type="button" variant="ghost" size="sm" className="m-2" onClick={() => setCollapsed(false)}>{tr("Expand column")}</Button> : (
-        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-y-contain ${compactCards ? "space-y-1 p-1" : "space-y-2 p-2"}`} data-column-tasks="" aria-label={column.name}>
+        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-y-contain ${compactCards ? "space-y-1.5 px-0.5 py-1.5" : "space-y-2 p-2"}`} data-column-tasks="" aria-label={column.name}>
           {!cards.length && <p className="px-2 py-4 text-sm text-foreground/75">{tr("No tasks in this column.")}</p>}
           <SortableContext
             items={cardIds}
