@@ -50,6 +50,7 @@ import {
   Superscript as SuperIcon,
   Palette,
   Eraser,
+  Ellipsis,
   Copy,
   Check,
 } from "lucide-react";
@@ -67,6 +68,7 @@ export interface RichTextEditorProps {
   minHeight?: string;
   className?: string;
   ariaLabel?: string;
+  compactOnMobile?: boolean;
 }
 
 const toolClass = "size-11 sm:size-8 rounded-lg";
@@ -93,6 +95,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   minHeight = "180px",
   className,
   ariaLabel = tr("Rich text content"),
+  compactOnMobile = false,
 }) => {
   useUiLocale();
   const colorTriggerRef = useRef<HTMLButtonElement>(null);
@@ -103,6 +106,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   const [linkUrl, setLinkUrl] = useState("");
   const [linkText, setLinkText] = useState("");
   const [linkRange, setLinkRange] = useState<{ from: number; to: number } | null>(null);
+  const [showAdvancedTools, setShowAdvancedTools] = useState(false);
   const [colorMenuOpen, setColorMenuOpen] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -385,10 +389,10 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
       {/* Editor Toolbar */}
       {editable && (
-        <div role="group" aria-label={tr("Formatting tools")} className="flex flex-wrap items-center gap-1 border-b border-border bg-[var(--nexa-surface-l2)] p-1.5 text-xs text-foreground select-none">
+        <div role="group" aria-label={tr("Formatting tools")} data-compact-editor={compactOnMobile && !showAdvancedTools ? "" : undefined} className="flex flex-wrap items-center gap-0.5 border-b border-border bg-[var(--nexa-surface-l2)] p-1.5 text-xs text-foreground select-none sm:gap-1">
           <EditorDirectionControls editor={editor} />
           {/* Text Style: Headings */}
-          <div className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
+          <div data-editor-advanced-group="" className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
             <Button
               type="button"
               title={tr("Heading 1")}
@@ -429,6 +433,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             <Button
               type="button"
               title={tr("Bold (Ctrl+B)")}
+              data-editor-common=""
               onClick={() => editor.chain().focus().toggleBold().run()}
               variant={editor.isActive("bold") ? "primary" : "ghost"}
               aria-pressed={editor.isActive("bold")}
@@ -440,6 +445,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             <Button
               type="button"
               title={tr("Italic (Ctrl+I)")}
+              data-editor-common=""
               onClick={() => editor.chain().focus().toggleItalic().run()}
               variant={editor.isActive("italic") ? "primary" : "ghost"}
               aria-pressed={editor.isActive("italic")}
@@ -545,7 +551,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           </div>
 
           {/* Alignment: Left, Center, Right, Justify */}
-          <div className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
+          <div data-editor-advanced-group="" className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
             <Button
               type="button"
               title={tr("Align Left")}
@@ -597,6 +603,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             <Button
               type="button"
               title={tr("Bullet List")}
+              data-editor-common=""
               onClick={() => editor.chain().focus().toggleBulletList().run()}
               variant={editor.isActive("bulletList") ? "primary" : "ghost"}
               aria-pressed={editor.isActive("bulletList")}
@@ -630,7 +637,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           </div>
 
           {/* Inserts: Blockquote, CodeBlock, Table, Divider */}
-          <div className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
+          <div data-editor-advanced-group="" className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
             <Button
               type="button"
               title={tr("Blockquote")}
@@ -686,6 +693,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             <Button
               type="button"
               title={tr("Add or Edit Link (Ctrl+K)")}
+              data-editor-common=""
               ref={linkTriggerRef}
               onClick={handleOpenLinkModal}
               variant={editor.isActive("link") ? "primary" : "ghost"}
@@ -700,6 +708,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
             <Button
               type="button"
               title={tr("Upload / Embed Image")}
+              data-editor-common=""
               disabled={isUploading}
               aria-busy={isUploading}
               onClick={() => fileInputRef.current?.click()}
@@ -717,7 +726,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
           </div>
 
           {/* Undo / Redo */}
-          <div className="contents sm:ms-auto sm:flex sm:items-center sm:gap-0.5">
+          <div data-editor-advanced-group="" className="contents sm:ms-auto sm:flex sm:items-center sm:gap-0.5">
             <Button
               type="button"
               title={tr("Undo (Ctrl+Z)")}
@@ -741,6 +750,18 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
               <Redo2 className="h-3.5 w-3.5" />
             </Button>
           </div>
+          {compactOnMobile && (
+            <Button type="button" size="icon" variant={showAdvancedTools ? "secondary" : "ghost"}
+              data-editor-common="" className={cn(toolClass, "lg:hidden")}
+              aria-label={tr("More formatting tools")} title={tr("More formatting tools")}
+              aria-expanded={showAdvancedTools}
+              onClick={() => {
+                if (showAdvancedTools) setColorMenuOpen(false);
+                setShowAdvancedTools(open => !open);
+              }}>
+              <Ellipsis size={18} aria-hidden="true" />
+            </Button>
+          )}
         </div>
       )}
 

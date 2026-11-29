@@ -2,18 +2,19 @@ import { LanguageSwitcher } from "@/components/common/LanguageSwitcher";
 import { tr, useUiLocale } from "@/i18n";
 import { RealtimeStatus } from "@/components/common/RealtimeStatus";
 import { useQueryClient } from "@tanstack/react-query";
-import { Search, Sun, Moon, Menu, LogOut, User, Settings } from "lucide-react";
+import { Search, Sun, Moon, LogOut, User, Settings } from "lucide-react";
 import { useUiStore } from "@/stores/ui.store";
 import { useAuthStore } from "@/stores/auth.store";
 import { NotificationBell } from "@/components/common/NotificationBell";
 import { NexaLogo } from "@/components/common/NexaLogo";
 import { Dropdown, Avatar } from "@/components/ui";
+import { useMobileViewport } from "@/hooks/useMobileViewport";
 import { useNavigate } from "react-router";
 
 export const TopBar = () => {
   useUiLocale();
   const cache = useQueryClient();
-  const toggleSidebar = useUiStore((s) => s.toggleSidebar);
+  const isMobile = useMobileViewport("(max-width: 1023px)");
   const theme = useUiStore((s) => s.theme);
   const toggleTheme = useUiStore((s) => s.toggleTheme);
   const setCommandPaletteOpen = useUiStore((s) => s.setCommandPaletteOpen);
@@ -32,24 +33,12 @@ export const TopBar = () => {
   return (
     <header
       data-nexa-header-controls=""
-      className="h-14 lg:h-16 bg-[var(--nexa-surface-l0)]/85 backdrop-blur-md border-b border-[var(--nexa-divider)] flex items-center justify-between px-3 sm:px-5 z-20 shrink-0"
+      className="min-h-[calc(3.5rem+var(--safe-top))] pt-[var(--safe-top)] lg:h-16 lg:min-h-16 lg:pt-0 bg-card lg:bg-[var(--nexa-surface-l0)]/85 lg:backdrop-blur-md border-b border-[var(--nexa-divider)] flex items-center justify-between px-3 sm:px-5 z-20 shrink-0"
     >
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          className="flex lg:hidden nexa-header-icon nexa-tonal-action items-center justify-center rounded-xl text-muted-foreground hover:text-primary transition-colors shrink-0 cursor-pointer"
-          title={tr("Toggle Sidebar")}
-          aria-label={tr("Toggle Sidebar")}
-        >
-          <Menu className="w-4.5 h-4.5" />
-        </button>
-
-        <div className="hidden min-[420px]:flex items-center gap-2 lg:hidden shrink-0">
+        <div className="flex shrink-0 items-center gap-2 lg:hidden">
           <NexaLogo size={24} className="shrink-0" />
-          <span className="text-xs font-bold tracking-tight text-foreground">
-            NEXA
-          </span>
+          <span className="hidden text-xs font-bold text-foreground min-[440px]:inline">NEXA</span>
         </div>
 
         {/* Global search trigger */}
@@ -86,7 +75,7 @@ export const TopBar = () => {
         </button>
 
         {/* Notifications */}
-        <NotificationBell />
+        {!isMobile && <NotificationBell />}
 
         {/* User Dropdown */}
         <Dropdown

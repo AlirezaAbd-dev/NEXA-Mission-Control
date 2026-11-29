@@ -23,7 +23,8 @@ import { useEnterpriseResource } from "@/hooks/enterprise/useEnterpriseResource"
 import type { CardMetadata } from "@/types/enterprise";
 import { applyCardPlacement, cardDropTarget, type CardDropTarget } from "./cardDrop";
 import { apiError } from "@/lib/apiError";
-import { Plus } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { DirectionalIcon } from "@/components/ui/DirectionalIcon";
 import { BoardColumn } from "./BoardColumn";
 import { CardItem } from "./CardItem";
 import { Button, CustomSelect, Modal } from "@/components/ui";
@@ -48,7 +49,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   projectId, onAdd, createdTask,
 }) => {
   useUiLocale();
-  const isMobile = useMobileViewport();
+  const isMobile = useMobileViewport("(max-width: 1023px)");
   const [selectedColumn, setSelectedColumn] = useState("");
   const [moving, setMoving] = useState<Card | null>(null);
   const [destination, setDestination] = useState("");
@@ -56,6 +57,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const columns = board.columns;
   const mobileColumn = columns.find(column => column.id === selectedColumn) || columns[0];
+  const mobileColumnIndex = columns.findIndex(column => column.id === mobileColumn?.id);
   const shownColumns = isMobile && mobileColumn ? [mobileColumn] : columns;
   const [lastCreated, setLastCreated] = useState(createdTask?.id);
   if (createdTask && lastCreated !== createdTask.id) {
@@ -126,6 +128,15 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     }
     return true;
   });
+  const filteredCounts = new Map<string, number>();
+  for (const card of filteredCards) {
+    filteredCounts.set(card.column_id, (filteredCounts.get(card.column_id) || 0) + 1);
+  }
+
+  const stepColumn = (step: number) => {
+    const next = columns[mobileColumnIndex + step];
+    if (next) setSelectedColumn(next.id);
+  };
 
   const clearDrag = () => {
     setActiveCard(null);
@@ -133,6 +144,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
     dropTargetRef.current = null;
   };
   const handleDragStart = ({active}: DragStartEvent) => {
+    swipe.current = null;
     const card = visibleCards.find(card => card.id === active.data.current?.card?.id);
     if (card) {
       setNotice("");
@@ -288,10 +300,21 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             {notice}
           </p>
         )}
-        {isMobile && <div className="mb-2 flex shrink-0 items-center gap-2">
-          <CustomSelect className="min-w-0 flex-1" ariaLabel={tr("Board column")} value={mobileColumn?.id}
-            options={columns.map(column => ({ value: column.id, label: column.name }))} onChange={setSelectedColumn} disabled={!columns.length} />
-          <Button type="button" variant="outline" size="icon" aria-label={tr("Add another list")} onClick={() => setIsAddingColumn(true)}><Plus size={16} /></Button>
+        {isMobile && <div role="group" aria-label={tr("Board columns")} className="mb-2 flex shrink-0 items-center gap-1 rounded-2xl bg-card p-1">
+          <Button type="button" variant="ghost" size="icon" aria-label={tr("Previous column")}
+            disabled={mobileColumnIndex <= 0} onClick={() => stepColumn(-1)}>
+            <DirectionalIcon icon={ChevronLeft} aria-hidden="true" />
+          </Button>
+          <div className="min-w-0 flex-1">
+            <CustomSelect ariaLabel={tr("Board column")} value={mobileColumn?.id}
+              options={columns.map(column => ({ value: column.id, label: `${column.name} · ${formatNumber(filteredCounts.get(column.id) || 0)}` }))}
+              onChange={setSelectedColumn} disabled={!columns.length} />
+          </div>
+          <Button type="button" variant="ghost" size="icon" aria-label={tr("Next column")}
+            disabled={mobileColumnIndex < 0 || mobileColumnIndex === columns.length - 1} onClick={() => stepColumn(1)}>
+            <DirectionalIcon icon={ChevronRight} aria-hidden="true" />
+          </Button>
+          <Button type="button" variant="ghost" size="icon" aria-label={tr("Add another list")} onClick={() => setIsAddingColumn(true)}><Plus size={18} aria-hidden="true" /></Button>
         </div>}
         {lanes.map((lane) => (
           <section
@@ -330,7 +353,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               <div
                 onTouchStart={event => {
                   const target = event.target;
-                  if (!isMobile || event.touches.length !== 1 || !(target instanceof Element) || target.closest("button, input, a")) {
+                  if (!isMobile || event.touches.length !== 1 || !(target instanceof Element) || target.closest("button:not([data-card-surface]), input, a")) {
                     swipe.current = null;
                     return;
                   }
@@ -345,10 +368,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   const dy = event.changedTouches[0].clientY - start.y;
                   if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
                   const step = (dx < 0 ? 1 : -1) * (getLocale() === "fa" ? -1 : 1);
-                  const next = columns[columns.findIndex(column => column.id === mobileColumn.id) + step];
-                  if (next) setSelectedColumn(next.id);
+                  stepColumn(step);
                 }}
-                className={`flex gap-3 pb-2 max-md:touch-pan-y md:gap-4 md:overflow-x-auto ${
+                className={`flex gap-3 pb-2 max-lg:touch-pan-y lg:gap-4 lg:overflow-x-auto ${
                   grouping === "none"
                     ? "flex-1 min-h-0 h-full items-stretch"
                     : "items-start min-h-[140px]"

@@ -99,7 +99,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
       <div
         ref={setNodeRef}
         data-column-id={column.id}
-        className={`w-full ${collapsed ? "md:w-44 self-start" : "md:w-80 h-full"} shrink-0 flex min-h-0 flex-col rounded-xl bg-[var(--nexa-surface-l2)]/75 transition-colors shadow-[var(--nexa-elevation-subtle)] ${
+        className={`w-full ${collapsed ? "lg:w-44 self-start" : "lg:w-80 h-full"} shrink-0 flex min-h-0 flex-col rounded-xl bg-[var(--nexa-surface-l2)]/75 transition-colors shadow-[var(--nexa-elevation-subtle)] ${
           exceeded
             ? "ring-2 ring-warning/50"
             : isOver
@@ -126,7 +126,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
             <Button
               size="icon"
               variant="ghost"
-              className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+              className="size-11 shrink-0 text-muted-foreground hover:text-foreground lg:size-8"
               onClick={onAdd}
               aria-label={tr("Add task to {column}", { column: column.name })}
               title={tr("Add task to {column}", { column: column.name })}

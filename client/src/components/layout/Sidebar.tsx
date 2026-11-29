@@ -1,7 +1,9 @@
 import { normalizeSearch, tr, useUiLocale } from "@/i18n";
 import { useState, useEffect } from "react";
 import { Link, NavLink, useParams, useNavigate, useLocation } from "react-router";
-import { Plus, Settings, LayoutDashboard, Inbox, NotebookPen, PanelLeftClose, MoreHorizontal, Star, FolderOpen } from "lucide-react";
+import { Plus, Settings, LayoutDashboard, Inbox, NotebookPen, PanelLeftClose, MoreHorizontal, Star, FolderOpen, Download } from "lucide-react";
+import { MobileNavigation } from "./MobileNavigation";
+import { useInstallApp } from "@/hooks/useInstallApp";
 import { NexaLogo } from "@/components/common/NexaLogo";
 import { DirectionalIcon } from "@/components/ui/DirectionalIcon";
 import { NativeBottomSheet } from "@/components/ui/NativeBottomSheet";
@@ -45,6 +47,8 @@ export const Sidebar = () => {
   useEffect(() => { if (currentProject) rememberProject(userId, currentWorkspace?.id, currentProject.id); }, [userId, currentWorkspace?.id, currentProject]);
   const [browseOpen, setBrowseOpen] = useState(false);
   const [projectSearch, setProjectSearch] = useState("");
+  const installation = useInstallApp();
+  const browseProjects = () => { setProjectSearch(""); setBrowseOpen(true); };
   useEffect(() => { if (isMobile) useUiStore.getState().setSidebarOpen(false); }, [location.pathname, isMobile]);
 
   const [createProjectOpen, setCreateProjectOpen] = useState(false);
@@ -151,16 +155,25 @@ export const Sidebar = () => {
         <nav aria-label={tr("Project navigation")} className="space-y-1">
           {visibleProjects.map(renderProjectLink)}
         </nav>
-        {!!projects.length && <Button variant="ghost" size="sm" onClick={() => { setProjectSearch(""); setBrowseOpen(true); }} className="w-full min-h-11 justify-start mt-1 text-foreground/75">{tr("Browse projects…")}</Button>}
+        {!!projects.length && <Button variant="ghost" size="sm" onClick={browseProjects} className="w-full min-h-11 justify-start mt-1 text-foreground/75">{tr("Browse projects…")}</Button>}
       </section>
     </div>
-    <footer className="shrink-0 border-t border-border p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+    <footer className="shrink-0 space-y-1 border-t border-border p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+      {isMobile && !installation.installed && (
+        <Button variant="ghost" className="w-full justify-start px-3" onClick={() => { closeSidebar(); void installation.install(); }}>
+          <Download size={18} aria-hidden="true" />{tr("Install app")}
+        </Button>
+      )}
       <NavLink to="/settings" onClick={() => { if (isMobile) closeSidebar(); }} className={navStyle}><Settings size={18} /><span>{tr("Settings")}</span></NavLink>
     </footer>
   </>;
   return <>
     {isMobile ? (
-      sidebarOpen && <NativeBottomSheet open onClose={closeSidebar} title={tr("Navigation")} contentClassName="p-0 pb-0 flex flex-col h-[75dvh]">{navigation}</NativeBottomSheet>
+      <>
+        <MobileNavigation workspaceId={currentWorkspace?.id} projectsOpen={browseOpen} moreOpen={sidebarOpen}
+          onProjects={browseProjects} onMore={() => useUiStore.getState().setSidebarOpen(true)} />
+        {sidebarOpen && <NativeBottomSheet open onClose={closeSidebar} title={tr("More")} contentClassName="!p-0 flex flex-col h-[75dvh]">{navigation}</NativeBottomSheet>}
+      </>
     ) : (
       <aside data-nexa-sidebar="" aria-label={tr("Main navigation")} className="fixed inset-y-0 start-0 z-40 hidden min-h-0 flex-col overflow-hidden text-foreground lg:flex">
         {collapsed ? (
@@ -169,14 +182,27 @@ export const Sidebar = () => {
             <NavLink to={currentWorkspace ? `/w/${currentWorkspace.id}` : "/"} end className={navStyle} title={tr("Overview")} aria-label={tr("Overview")}><LayoutDashboard size={18} /></NavLink>
             {currentWorkspace && <NavLink to={`/w/${currentWorkspace.id}/work`} className={navStyle} title={tr("Work")} aria-label={tr("Work")}><Inbox size={18} /></NavLink>}
             <NavLink to={currentWorkspace ? `/w/${currentWorkspace.id}/notes` : "/notes"} className={navStyle} title={tr("Notes")} aria-label={tr("Notes")}><NotebookPen size={18} /></NavLink>
-            {!!projects.length && <Button variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={tr("Browse projects")} title={tr("Browse projects")} onClick={() => { setProjectSearch(""); setBrowseOpen(true); }}><FolderOpen size={18} /></Button>}
+            {!!projects.length && <Button variant="ghost" size="icon" className="min-h-11 min-w-11" aria-label={tr("Browse projects")} title={tr("Browse projects")} onClick={browseProjects}><FolderOpen size={18} /></Button>}
             <div className="mt-auto"><NavLink to="/settings" className={navStyle} title={tr("Settings")} aria-label={tr("Settings")}><Settings size={18} /></NavLink></div>
           </nav>
         ) : navigation}
       </aside>
     )}
+    <Modal isOpen={installation.instructionsOpen} onClose={installation.closeInstructions} title={tr("Install Mission Control")}>
+      <div className="space-y-4 text-sm">
+        <div className="space-y-1"><h3 className="font-semibold">{tr("iPhone or iPad")}</h3>
+          <p className="text-muted-foreground">{tr("In Safari, open Share, choose Add to Home Screen, and turn on Open as Web App if shown.")}</p>
+        </div>
+        <div className="space-y-1"><h3 className="font-semibold">Android</h3>
+          <p className="text-muted-foreground">{tr("In Chrome, open the browser menu and choose Install app or Add to Home screen.")}</p>
+        </div>
+      </div>
+    </Modal>
     <Modal isOpen={browseOpen} onClose={() => setBrowseOpen(false)} title={tr("Browse projects")} description={tr("Search all projects in this workspace.")}>
-      <Input aria-label={tr("Find a project")} placeholder={tr("Find a project")} value={projectSearch} onChange={event => setProjectSearch(event.target.value)} autoFocus />
+      {isMobile && <Button variant="ghost" size="sm" className="mb-2" disabled={!currentWorkspace} onClick={() => { setBrowseOpen(false); setProjectError(null); setCreateProjectOpen(true); }}>
+        <Plus size={17} aria-hidden="true" />{tr("Create Project")}
+      </Button>}
+      <Input aria-label={tr("Find a project")} placeholder={tr("Find a project")} value={projectSearch} onChange={event => setProjectSearch(event.target.value)} autoFocus={!isMobile} />
       <nav aria-label={tr("Projects")} className="mt-3 max-h-[55dvh] overflow-y-auto overscroll-y-contain space-y-1">
         {ordered.filter(project => normalizeSearch(project.name + " " + project.identifier).includes(normalizeSearch(projectSearch))).map(renderProjectLink)}
       </nav>

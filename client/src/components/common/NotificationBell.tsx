@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/Button";
 import { NativeBottomSheet } from "@/components/ui/NativeBottomSheet";
 import { useMobileViewport } from "@/hooks/useMobileViewport";
 import { tr, useUiLocale } from "@/i18n";
@@ -9,9 +10,9 @@ import { useMarkAllNotificationsRead } from "@/hooks/notification/useMarkAllNoti
 import { useMarkNotificationRead } from "@/hooks/notification/useMarkNotificationRead";
 import { formatDateTime } from "@/lib/utils";
 
-export const NotificationBell = () => {
+export const NotificationBell = ({ navigationItemClassName }: { navigationItemClassName?: string }) => {
   useUiLocale();
-  const isMobile = useMobileViewport();
+  const isMobile = useMobileViewport("(max-width: 1023px)");
   const panelRef = useRef<HTMLDivElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -20,6 +21,7 @@ export const NotificationBell = () => {
   const markRead = useMarkNotificationRead();
 
   const unreadCount = notifications.filter((n) => !n.read_at).length;
+  const unreadLabel = tr("Notifications (") + unreadCount + ")";
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -30,25 +32,26 @@ export const NotificationBell = () => {
         setIsOpen(false);
       }
     };
-    if (isOpen) {
+    if (isOpen && !isMobile) {
       document.addEventListener("mousedown", handleClickOutside);
     }
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [isOpen]);
+  }, [isOpen, isMobile]);
 
   const panel = (
-          <div ref={panelRef} data-nexa-popup-surface="" className="fixed inset-x-2.5 top-14 mt-1.5 sm:absolute sm:inset-x-auto sm:end-0 sm:top-auto sm:mt-2 w-auto sm:w-80 max-h-[min(520px,calc(100dvh-5rem))] bg-[var(--nexa-popup-fill)] text-foreground rounded-2xl p-4 z-50 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+          <div ref={panelRef} data-nexa-popup-surface="" className={isMobile ? "flex min-h-0 flex-col" : "absolute end-0 z-50 mt-2 flex max-h-[min(520px,calc(100dvh-5rem))] w-80 flex-col overflow-hidden rounded-2xl bg-[var(--nexa-popup-fill)] p-4 text-foreground"}>
             <div className="flex items-center justify-between pb-3 border-b border-[var(--nexa-divider)] shrink-0">
               <h4 className="text-xs font-bold text-foreground">{tr("Notifications (")}{unreadCount})
               </h4>
               {unreadCount > 0 && (
-                <button
+                <Button
+                  variant="ghost" size="sm"
                   onClick={() => markAllRead.mutate()}
                   className="text-[11px] text-primary hover:underline flex items-center gap-1 font-semibold cursor-pointer"
                 >
-                  <CheckCheck className="w-3.5 h-3.5" />{tr("Mark all read")}</button>
+                  <CheckCheck className="w-3.5 h-3.5" />{tr("Mark all read")}</Button>
               )}
             </div>
 
@@ -57,7 +60,9 @@ export const NotificationBell = () => {
                 <p className="text-xs text-muted-foreground text-center py-6">{tr("No notifications")}</p>
               ) : (
                 notifications.map((n) => (
-                  <div
+                  <Button
+                    type="button"
+                    variant="ghost"
                     key={n.id}
                     onClick={() => {
                       if (!n.read_at) markRead.mutate(n.id);
@@ -66,7 +71,7 @@ export const NotificationBell = () => {
                         setIsOpen(false);
                       }
                     }}
-                    className={`py-2.5 px-2 text-xs cursor-pointer hover:bg-[var(--nexa-surface-hover)] rounded-xl transition-colors ${
+                    className={`h-auto min-h-11 w-full flex-col items-start gap-0 whitespace-normal px-2 py-2 text-start text-xs ${
                       !n.read_at
                         ? "font-semibold text-foreground"
                         : "text-muted-foreground"
@@ -80,7 +85,7 @@ export const NotificationBell = () => {
                     <span className="text-[10px] text-muted-foreground block mt-0.5">
                       {formatDateTime(n.created_at)}
                     </span>
-                  </div>
+                  </Button>
                 ))
               )}
             </div>
@@ -89,19 +94,23 @@ export const NotificationBell = () => {
 
   return (
     <div className="relative" ref={containerRef}>
-      <button
+      <Button
         type="button"
-        aria-label={tr("Notifications (") + unreadCount + ")"}
-        onClick={() => setIsOpen(!isOpen)}
-        className="relative flex nexa-header-icon nexa-tonal-action items-center justify-center rounded-xl text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        variant="ghost"
+        aria-label={navigationItemClassName ? `${tr("Inbox")} · ${unreadLabel}` : unreadLabel}
+        aria-expanded={isOpen}
+        aria-haspopup={isMobile ? "dialog" : undefined}
+        onClick={() => setIsOpen(open => !open)}
+        className={navigationItemClassName || "relative nexa-header-icon nexa-tonal-action text-muted-foreground"}
       >
-        <Bell className="w-4 h-4" />
-        {unreadCount > 0 && (
-          <span className="absolute top-1.5 end-1.5 w-2 h-2 bg-danger rounded-full" />
-        )}
-      </button>
+        <span className="relative">
+          <Bell className={navigationItemClassName ? "size-[19px]" : "size-4"} aria-hidden="true" />
+          {unreadCount > 0 && <span className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-danger" />}
+        </span>
+        {navigationItemClassName && tr("Inbox")}
+      </Button>
 
-      {isOpen && (isMobile ? <NativeBottomSheet open onClose={() => setIsOpen(false)} title={tr("Notifications (") + unreadCount + ")"}><div data-mobile-popup>{panel}</div></NativeBottomSheet> : panel)}
+      {isOpen && (isMobile ? <NativeBottomSheet open onClose={() => setIsOpen(false)} title={unreadLabel}>{panel}</NativeBottomSheet> : panel)}
 
     </div>
   );

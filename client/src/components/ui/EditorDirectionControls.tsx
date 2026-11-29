@@ -21,7 +21,7 @@ export function EditorDirectionControls({ editor }: { editor: Editor }) {
   });
 
   return (
-    <div role="group" aria-label={tr("Content direction")} dir="ltr" className="flex items-center gap-0.5 border-e border-border pe-1.5 me-0.5">
+    <div data-editor-advanced-group="" role="group" aria-label={tr("Content direction")} dir="ltr" className="flex items-center gap-0.5 border-e border-border pe-1.5 me-0.5">
       {directions.map(({ value, label, description, ...option }) => (
         <Button
           key={value}

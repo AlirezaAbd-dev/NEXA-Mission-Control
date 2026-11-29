@@ -33,6 +33,7 @@ export const CardDetailModal: React.FC = () => {
   const closeCardModal = useUiStore((s) => s.closeCardModal);
   const { data: card, isError, refetch } = useCard(activeCardId || "");
   const { data: board } = useBoard(card?.project_id || "");
+  const isMobile = useMobileViewport("(max-width: 1023px)");
 
   if (!activeCardId) return null;
 
@@ -41,9 +42,10 @@ export const CardDetailModal: React.FC = () => {
       isOpen
       onClose={closeCardModal}
       size="full"
+      mobilePresentation="fullscreen"
       className="w-[96vw] max-w-[1720px] h-[94vh] max-h-[96vh] md:bg-card md:backdrop-blur-none"
       hideHeaderClose={!!card}
-      header={card ? <CardHeader key={card.id} card={card} onClose={closeCardModal} /> : undefined}
+      header={card ? <CardHeader key={card.id} card={card} onClose={closeCardModal} hideClose={isMobile} /> : undefined}
       contentClassName="!p-0 flex flex-col !overflow-hidden"
     >
       {card ? <TaskDetailBody key={card.id} card={card} columns={board?.columns} /> : (
@@ -71,7 +73,7 @@ function TaskDetailBody({ card, columns }: { card: Card; columns?: BoardColumn[]
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(320px,28%)]">
-      <div role="group" aria-label={tr("Task sections")} className="flex shrink-0 flex-wrap items-center gap-x-1 border-b border-border px-3 sm:px-5">
+      <div role="group" aria-label={tr("Task sections")} className="flex shrink-0 items-stretch gap-x-1 overflow-x-auto border-b border-border px-2 sm:px-5">
         {taskSections.map(({ id: value, label }) => (
           <Button
             key={value}
@@ -86,7 +88,7 @@ function TaskDetailBody({ card, columns }: { card: Card; columns?: BoardColumn[]
               content.current?.scrollTo({ top: 0 });
               setSection(value);
             }}
-            className={`rounded-none border-b-2 px-2 text-xs sm:px-3 sm:text-sm ${value === "properties" ? "lg:hidden" : ""} ${currentSection === value ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
+            className={`min-h-11 rounded-none border-b-2 px-2 text-xs max-lg:flex-1 sm:px-3 sm:text-sm lg:min-h-9 ${value === "properties" ? "lg:hidden" : ""} ${currentSection === value ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
           >{tr(label)}</Button>
         ))}
       </div>

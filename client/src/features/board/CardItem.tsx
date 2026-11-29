@@ -78,7 +78,7 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, board
       aria-hidden={preview || undefined}
       className={`relative min-w-0 rounded-xl bg-[var(--nexa-surface-l1)] overflow-hidden border border-[var(--nexa-divider)] group focus-within:ring-1 focus-within:ring-primary/60 ${highlighted ? "ring-2 ring-primary/60" : ""}`}
     >
-      {!preview && <Button type="button" variant="ghost" aria-labelledby={titleId} {...pointerDragListeners}
+      {!preview && <Button type="button" variant="ghost" data-card-surface="" aria-labelledby={titleId} {...pointerDragListeners}
         onClick={() => openCardModal(card.id)}
         className="absolute inset-0 z-10 h-full w-full cursor-grab p-0 hover:bg-transparent! active:cursor-grabbing active:scale-none" />}
       {/* Trello Card Cover */}

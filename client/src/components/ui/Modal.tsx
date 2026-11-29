@@ -32,6 +32,7 @@ export interface ModalProps {
   hideHeaderClose?: boolean;
   closeButtonClassName?: string;
   initialFocusRef?: React.RefObject<HTMLElement | null>;
+  mobilePresentation?: "sheet" | "fullscreen";
 }
 
 export const Modal = ({
@@ -47,6 +48,7 @@ export const Modal = ({
   hideHeaderClose = false,
   closeButtonClassName,
   initialFocusRef,
+  mobilePresentation = "sheet",
 }: ModalProps) => {
   useUiLocale();
   const modalId = useId();
@@ -129,7 +131,7 @@ export const Modal = ({
   }, [isOpen, modalId, isMobile, initialFocusRef]);
 
   if (!isOpen) return null;
-  if (isMobile) return <NativeBottomSheet open={isOpen} onClose={onClose} title={title} description={description} header={header} contentClassName={contentClassName} initialFocusRef={initialFocusRef}>{children}</NativeBottomSheet>;
+  if (isMobile) return <NativeBottomSheet open={isOpen} onClose={onClose} title={title} description={description} header={header} contentClassName={contentClassName} initialFocusRef={initialFocusRef} fullscreen={mobilePresentation === "fullscreen"}>{children}</NativeBottomSheet>;
 
   const sizeClasses = {
     sm: "max-w-sm",

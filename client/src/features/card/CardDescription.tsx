@@ -67,6 +67,7 @@ function CardDescriptionEditor({ card, userId }: CardDescriptionProps & { userId
           onImageUpload={handleImageUpload}
           placeholder={tr("Add rich description, paste or drop images, checklists, code, tables...")}
           minHeight="128px"
+          compactOnMobile
         />
       ) : (
         <div
