@@ -13,7 +13,11 @@ export function NativeBottomSheet({ open, onClose, title, description, header, c
   return <Drawer.Root open={open} onOpenChange={value => { if (!value) onClose(); }} repositionInputs shouldScaleBackground={false}>
     <Drawer.Portal>
       <Drawer.Overlay style={{ zIndex: layer }} className="fixed inset-0 bg-black/60 backdrop-blur-md" />
-      <Drawer.Content onOpenAutoFocus={event => {
+      <Drawer.Content onEscapeKeyDown={event => {
+        if (event.target instanceof Element && event.target.closest("[data-dismiss-on-escape]")) {
+          event.preventDefault();
+        }
+      }} onOpenAutoFocus={event => {
         if (!initialFocusRef?.current) return;
         event.preventDefault();
         initialFocusRef.current.focus({ preventScroll: true });

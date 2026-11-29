@@ -46,7 +46,7 @@ export const CardChecklists: React.FC<CardChecklistsProps> = ({
 
   if (isLoading) {
     return (
-      <div className="text-xs text-slate-400 animate-pulse">{tr("Loading checklists...")}</div>
+      <div className="text-xs text-muted-foreground animate-pulse">{tr("Loading checklists...")}</div>
     );
   }
 
@@ -60,7 +60,7 @@ export const CardChecklists: React.FC<CardChecklistsProps> = ({
         return (
           <div
             key={list.id}
-            className="space-y-3 p-3 rounded-lg border border-slate-200 dark:border-border bg-white dark:bg-card"
+            className="space-y-3 p-3 rounded-lg border border-border bg-[var(--nexa-surface-l1)]"
           >
             <ChecklistHeader
               list={list}
@@ -70,7 +70,7 @@ export const CardChecklists: React.FC<CardChecklistsProps> = ({
             />
 
             {/* Progress bar */}
-            <div className="w-full h-1.5 bg-slate-100 dark:bg-muted rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
               <div
                 className="h-full bg-primary transition-all duration-300 rounded-full"
                 style={{ width: `${progress}%` }}
@@ -286,7 +286,7 @@ const AddChecklistItemInput: React.FC<AddChecklistItemInputProps> = ({
     return (
       <button
         onClick={() => setIsAdding(true)}
-        className="text-xs text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 flex items-center gap-1.5 py-1 px-1.5 rounded transition-colors"
+        className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 py-1 px-1.5 rounded transition-colors"
       >
         <Plus className="w-3.5 h-3.5" />{tr("Add an item")}</button>
     );

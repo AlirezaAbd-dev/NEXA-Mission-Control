@@ -24,22 +24,22 @@
 
 ## Design showcase
 
-A clearer view of work, in NEXA's petrol and teal palette.
+A clearer view of work. The redesigned board brings search, filters, saved views, and **Add task** together above the columns.
 
-[![NEXA Mission Control designer showcase: floating Kanban, calendar, and task panels on a dark petrol background with teal studio lighting](docs/showcase/mission-control-hero.png)](docs/showcase/mission-control-hero.png)
+[![Mission Control showcase with the compact board toolbar, project sidebar, and four task columns](docs/showcase/mission-control-hero.jpg)](docs/showcase/mission-control-hero.jpg)
 
-**Every detail. One shared mission.** From the big picture on the board to the context inside a task.
+**Inside the task.** See checklists and task properties on desktop, alongside the mobile **Add task** sheet.
 
-[![Editorial Mission Control design presentation on a pale mint background, highlighting task details, checklist progress, and teammate labels](docs/showcase/mission-control-details.png)](docs/showcase/mission-control-details.png)
+[![Mission Control desktop task details with a checklist and a mobile Add task sheet, presented on a pale mint background](docs/showcase/mission-control-details.jpg)](docs/showcase/mission-control-details.jpg)
 
-*Designer presentation artwork composed with AI from actual application screenshots and fictional sample data. Perspective, lighting, and detail callouts are added for presentation. Select an image to view it at full size.*
+*Showcase artwork uses screenshots of the current app with fictional sample data. Select an image to view it at full size.*
 
 <details>
 <summary>View the original application screenshots</summary>
 
 - [Kanban board](docs/screenshots/kanban-board.jpg)
 - [Task details](docs/screenshots/task-details.jpg)
-- [Weekly calendar](docs/screenshots/calendar-planning.jpg)
+- [Mobile Add task sheet](docs/screenshots/mobile-add-task.jpg)
 
 </details>
 

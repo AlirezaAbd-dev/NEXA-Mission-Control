@@ -54,6 +54,8 @@ import {
   Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Button } from "./Button";
+import { Input } from "./Input";
 import { EditorDirectionControls } from "./EditorDirectionControls";
 
 export interface RichTextEditorProps {
@@ -67,9 +69,12 @@ export interface RichTextEditorProps {
   ariaLabel?: string;
 }
 
+const toolClass = "size-11 sm:size-8 rounded-lg";
+
 const COLOR_PALETTE = [
   { get label() { return tr("Default"); }, color: "inherit" },
-  { get label() { return tr("Teal (Brand)"); }, color: "#0d9488" },
+  { get label() { return tr("Brand color"); }, color: "var(--nexa-accent-ink)" },
+  { get label() { return tr("Teal"); }, color: "#0d9488" },
   { get label() { return tr("Cyan"); }, color: "#06b6d4" },
   { get label() { return tr("Blue"); }, color: "#3b82f6" },
   { get label() { return tr("Indigo"); }, color: "#6366f1" },
@@ -90,6 +95,8 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   ariaLabel = tr("Rich text content"),
 }) => {
   useUiLocale();
+  const colorTriggerRef = useRef<HTMLButtonElement>(null);
+  const linkTriggerRef = useRef<HTMLButtonElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [linkModalOpen, setLinkModalOpen] = useState(false);
@@ -102,16 +109,13 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   const editor = useEditor({
     editable,
     textDirection: "auto",
+    shouldRerenderOnTransaction: true,
     extensions: [
       StarterKit.configure({
+        link: false,
+        underline: false,
         heading: {
           levels: [1, 2, 3],
-        },
-        codeBlock: {
-          HTMLAttributes: {
-            class:
-              "rounded-xl bg-slate-900 text-emerald-300 dark:bg-black/80 dark:text-emerald-300 p-4 font-mono text-xs my-2 overflow-x-auto border border-emerald-500/20",
-          },
         },
       }),
       TextStyle,
@@ -123,26 +127,16 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
       TextAlign.configure({
         types: ["heading", "paragraph"],
       }),
-      Highlight.configure({
-        multicolor: false,
-        HTMLAttributes: {
-          class:
-            "bg-emerald-500/20 text-teal-800 dark:text-teal-200 px-1 py-0.5 rounded",
-        },
-      }),
+      Highlight.configure({ multicolor: false }),
       LinkExtension.configure({
         openOnClick: false,
-        HTMLAttributes: {
-          class:
-            "text-emerald-600 dark:text-emerald-400 underline font-medium hover:opacity-80 transition-opacity",
-        },
       }),
       ImageExtension.configure({
         allowBase64: true,
         inline: false,
         HTMLAttributes: {
           class:
-            "max-w-full h-auto rounded-xl border border-border/80 shadow-md my-3.5 object-cover cursor-pointer hover:ring-2 hover:ring-emerald-500 transition-all",
+            "max-w-full h-auto rounded-xl border border-border/80 shadow-md my-3.5 object-cover cursor-pointer hover:ring-2 hover:ring-primary transition-all",
         },
       }),
       Table.configure({
@@ -191,7 +185,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     },
     editorProps: {
       attributes: {
-        class: "tiptap-content focus:outline-none min-h-[160px]",
+        class: "tiptap-content min-h-24 focus:outline-none",
         "aria-label": ariaLabel,
       },
       handleDrop: (view, event, _slice, moved) => {
@@ -227,7 +221,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   // Sync content when modified externally
   useEffect(() => {
     if (!editor) return;
-    editor.setOptions({ editorProps: { ...editor.options.editorProps, attributes: { class: "tiptap-content focus:outline-none min-h-[160px]", "aria-label": ariaLabel, dir: "auto" } } });
+    editor.setOptions({ editorProps: { ...editor.options.editorProps, attributes: { class: "tiptap-content min-h-24 focus:outline-none", "aria-label": ariaLabel, dir: "auto" } } });
     const extension = editor.extensionManager.extensions.find(item => item.name === "placeholder");
     if (extension) extension.options.placeholder = placeholder;
     editor.view.dispatch(editor.state.tr);
@@ -268,6 +262,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   };
 
   const handleOpenLinkModal = () => {
+    setColorMenuOpen(false);
     if (!editor) return;
     const { from, to } = editor.state.selection;
     const selectedText = editor.state.doc.textBetween(from, to, " ");
@@ -276,6 +271,11 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
     setLinkText(selectedText);
     setLinkUrl(prevUrl);
     setLinkModalOpen(true);
+  };
+
+  const cancelLink = () => {
+    setLinkModalOpen(false);
+    linkTriggerRef.current?.focus();
   };
 
   const handleAddLink = () => {
@@ -353,8 +353,20 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
   return (
     <div
+      data-dismiss-on-escape={colorMenuOpen || linkModalOpen ? "" : undefined}
+      onKeyDown={event => {
+        if (event.key !== "Escape") return;
+        if (linkModalOpen) {
+          event.stopPropagation();
+          cancelLink();
+        } else if (colorMenuOpen) {
+          event.stopPropagation();
+          setColorMenuOpen(false);
+          colorTriggerRef.current?.focus();
+        }
+      }}
       className={cn(
-        "rounded-2xl border border-border/80 bg-background text-foreground transition-all duration-200 focus-within:border-primary/70 focus-within:ring-2 focus-within:ring-primary/20 dark:border-white/10 dark:bg-[#071316] shadow-2xs overflow-hidden flex flex-col",
+        "flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--nexa-field-border)] bg-[var(--nexa-surface-l1)] text-foreground focus-within:border-[var(--nexa-field-focus)] focus-within:ring-2 focus-within:ring-[var(--nexa-field-focus-halo)]",
         className,
       )}
     >
@@ -373,333 +385,275 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
       {/* Editor Toolbar */}
       {editable && (
-        <div className="flex flex-wrap items-center gap-1 border-b border-border/60 bg-muted/40 dark:border-white/8 dark:bg-black/30 p-1.5 text-xs select-none sticky top-0 z-10 backdrop-blur-md">
+        <div role="group" aria-label={tr("Formatting tools")} className="flex flex-wrap items-center gap-1 border-b border-border bg-[var(--nexa-surface-l2)] p-1.5 text-xs text-foreground select-none">
           <EditorDirectionControls editor={editor} />
           {/* Text Style: Headings */}
-          <div className="flex items-center gap-0.5 border-e border-border/60 dark:border-white/10 pe-1.5 me-0.5">
-            <button
+          <div className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
+            <Button
               type="button"
               title={tr("Heading 1")}
               onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
-              className={cn(
-                "rounded-lg p-1.5 font-bold transition-colors cursor-pointer",
-                editor.isActive("heading", { level: 1 })
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("heading", { level: 1 }) ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("heading", { level: 1 })}
+              size="icon"
+              className={toolClass}
             >
               <Heading1 className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Heading 2")}
               onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-              className={cn(
-                "rounded-lg p-1.5 font-bold transition-colors cursor-pointer",
-                editor.isActive("heading", { level: 2 })
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("heading", { level: 2 }) ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("heading", { level: 2 })}
+              size="icon"
+              className={toolClass}
             >
               <Heading2 className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Heading 3")}
               onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-              className={cn(
-                "rounded-lg p-1.5 font-bold transition-colors cursor-pointer",
-                editor.isActive("heading", { level: 3 })
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("heading", { level: 3 }) ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("heading", { level: 3 })}
+              size="icon"
+              className={toolClass}
             >
               <Heading3 className="h-3.5 w-3.5" />
-            </button>
+            </Button>
           </div>
 
           {/* Formatting: Bold, Italic, Underline, Strike, Code, Sub, Super, Highlight */}
-          <div className="flex items-center gap-0.5 border-e border-border/60 dark:border-white/10 pe-1.5 me-0.5">
-            <button
+          <div className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
+            <Button
               type="button"
               title={tr("Bold (Ctrl+B)")}
               onClick={() => editor.chain().focus().toggleBold().run()}
-              className={cn(
-                "rounded-lg p-1.5 font-bold transition-colors cursor-pointer",
-                editor.isActive("bold")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("bold") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("bold")}
+              size="icon"
+              className={toolClass}
             >
               <Bold className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Italic (Ctrl+I)")}
               onClick={() => editor.chain().focus().toggleItalic().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("italic")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("italic") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("italic")}
+              size="icon"
+              className={toolClass}
             >
               <Italic className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Underline (Ctrl+U)")}
               onClick={() => editor.chain().focus().toggleUnderline().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("underline")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("underline") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("underline")}
+              size="icon"
+              className={toolClass}
             >
               <UnderlineIcon className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Strikethrough")}
               onClick={() => editor.chain().focus().toggleStrike().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("strike")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("strike") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("strike")}
+              size="icon"
+              className={toolClass}
             >
               <Strikethrough className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Subscript")}
               onClick={() => editor.chain().focus().toggleSubscript().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("subscript")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("subscript") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("subscript")}
+              size="icon"
+              className={toolClass}
             >
               <SubIcon className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Superscript")}
               onClick={() => editor.chain().focus().toggleSuperscript().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("superscript")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("superscript") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("superscript")}
+              size="icon"
+              className={toolClass}
             >
               <SuperIcon className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Inline Code")}
               onClick={() => editor.chain().focus().toggleCode().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("code")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("code") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("code")}
+              size="icon"
+              className={toolClass}
             >
               <Code className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Highlight")}
               onClick={() => editor.chain().focus().toggleHighlight().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("highlight")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("highlight") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("highlight")}
+              size="icon"
+              className={toolClass}
             >
               <Highlighter className="h-3.5 w-3.5" />
-            </button>
+            </Button>
 
-            {/* Text Color Picker */}
-            <div className="relative">
-              <button
-                type="button"
-                title={tr("Text Color")}
-                onClick={() => setColorMenuOpen(!colorMenuOpen)}
-                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground transition-colors cursor-pointer"
-              >
-                <Palette className="h-3.5 w-3.5" />
-              </button>
-              {colorMenuOpen && (
-                <div className="absolute top-full start-0 mt-1.5 p-2 bg-popover border border-border rounded-xl shadow-xl z-30 flex items-center gap-1.5 backdrop-blur-xl">
-                  {COLOR_PALETTE.map((col) => (
-                    <button
-                      key={col.label}
-                      type="button"
-                      title={col.label}
-                      onClick={() => {
-                        if (col.color === "inherit") {
-                          editor.chain().focus().unsetColor().run();
-                        } else {
-                          editor.chain().focus().setColor(col.color).run();
-                        }
-                        setColorMenuOpen(false);
-                      }}
-                      className="h-5 w-5 rounded-full border border-black/10 dark:border-white/20 transition-transform hover:scale-125 cursor-pointer shadow-xs"
-                      style={{
-                        backgroundColor:
-                          col.color === "inherit" ? "#94a3b8" : col.color,
-                      }}
-                    />
-                  ))}
-                </div>
-              )}
-            </div>
+            <Button
+              type="button"
+              variant={colorMenuOpen ? "secondary" : "ghost"}
+              size="icon"
+              title={tr("Text Color")}
+              ref={colorTriggerRef}
+              aria-expanded={colorMenuOpen}
+              onClick={() => {
+                setLinkModalOpen(false);
+                setColorMenuOpen(open => !open);
+              }}
+              className={toolClass}
+            >
+              <Palette className="size-4" aria-hidden="true" />
+            </Button>
 
             {/* Clear Formatting */}
-            <button
+            <Button
               type="button"
               title={tr("Clear Formatting")}
               onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground transition-colors cursor-pointer"
+              variant="ghost"
+              size="icon"
+              className={toolClass}
             >
               <Eraser className="h-3.5 w-3.5" />
-            </button>
+            </Button>
           </div>
 
           {/* Alignment: Left, Center, Right, Justify */}
-          <div className="flex items-center gap-0.5 border-e border-border/60 dark:border-white/10 pe-1.5 me-0.5">
-            <button
+          <div className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
+            <Button
               type="button"
               title={tr("Align Left")}
               onClick={() => editor.chain().focus().setTextAlign("left").run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive({ textAlign: "left" })
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive({ textAlign: "left" }) ? "primary" : "ghost"}
+              aria-pressed={editor.isActive({ textAlign: "left" })}
+              size="icon"
+              className={toolClass}
             >
               <AlignLeft className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Align Center")}
               onClick={() => editor.chain().focus().setTextAlign("center").run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive({ textAlign: "center" })
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive({ textAlign: "center" }) ? "primary" : "ghost"}
+              aria-pressed={editor.isActive({ textAlign: "center" })}
+              size="icon"
+              className={toolClass}
             >
               <AlignCenter className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Align Right")}
               onClick={() => editor.chain().focus().setTextAlign("right").run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive({ textAlign: "right" })
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive({ textAlign: "right" }) ? "primary" : "ghost"}
+              aria-pressed={editor.isActive({ textAlign: "right" })}
+              size="icon"
+              className={toolClass}
             >
               <AlignRight className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Justify")}
               onClick={() => editor.chain().focus().setTextAlign("justify").run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive({ textAlign: "justify" })
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive({ textAlign: "justify" }) ? "primary" : "ghost"}
+              aria-pressed={editor.isActive({ textAlign: "justify" })}
+              size="icon"
+              className={toolClass}
             >
               <AlignJustify className="h-3.5 w-3.5" />
-            </button>
+            </Button>
           </div>
 
           {/* Lists: Bullet, Numbered, Checklist */}
-          <div className="flex items-center gap-0.5 border-e border-border/60 dark:border-white/10 pe-1.5 me-0.5">
-            <button
+          <div className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
+            <Button
               type="button"
               title={tr("Bullet List")}
               onClick={() => editor.chain().focus().toggleBulletList().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("bulletList")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("bulletList") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("bulletList")}
+              size="icon"
+              className={toolClass}
             >
               <List className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Numbered List")}
               onClick={() => editor.chain().focus().toggleOrderedList().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("orderedList")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("orderedList") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("orderedList")}
+              size="icon"
+              className={toolClass}
             >
               <ListOrdered className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Task Checklist")}
               onClick={() => editor.chain().focus().toggleTaskList().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("taskList")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("taskList") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("taskList")}
+              size="icon"
+              className={toolClass}
             >
               <ListChecks className="h-3.5 w-3.5" />
-            </button>
+            </Button>
           </div>
 
           {/* Inserts: Blockquote, CodeBlock, Table, Divider */}
-          <div className="flex items-center gap-0.5 border-e border-border/60 dark:border-white/10 pe-1.5 me-0.5">
-            <button
+          <div className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
+            <Button
               type="button"
               title={tr("Blockquote")}
               onClick={() => editor.chain().focus().toggleBlockquote().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("blockquote")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("blockquote") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("blockquote")}
+              size="icon"
+              className={toolClass}
             >
               <Quote className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Code Block")}
               onClick={() => editor.chain().focus().toggleCodeBlock().run()}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer",
-                editor.isActive("codeBlock")
-                  ? "bg-primary text-primary-foreground shadow-2xs"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("codeBlock") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("codeBlock")}
+              size="icon"
+              className={toolClass}
             >
               <CodeSquare className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Insert Table (3x3)")}
               onClick={() =>
@@ -709,150 +663,175 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
                   .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
                   .run()
               }
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground transition-colors cursor-pointer"
+              variant="ghost"
+              size="icon"
+              className={toolClass}
             >
               <TableIcon className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Horizontal Divider")}
               onClick={() => editor.chain().focus().setHorizontalRule().run()}
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground transition-colors cursor-pointer"
+              variant="ghost"
+              size="icon"
+              className={toolClass}
             >
               <Minus className="h-3.5 w-3.5" />
-            </button>
+            </Button>
           </div>
 
           {/* Links & Rich Images */}
-          <div className="flex items-center gap-0.5 border-e border-border/60 dark:border-white/10 pe-1.5 me-0.5">
-            <button
+          <div className="contents sm:me-0.5 sm:flex sm:max-w-full sm:flex-wrap sm:items-center sm:gap-0.5 sm:border-e sm:border-border sm:pe-1.5">
+            <Button
               type="button"
               title={tr("Add or Edit Link (Ctrl+K)")}
+              ref={linkTriggerRef}
               onClick={handleOpenLinkModal}
-              className={cn(
-                "rounded-lg p-1.5 transition-colors cursor-pointer flex items-center gap-1",
-                editor.isActive("link")
-                  ? "bg-primary text-primary-foreground shadow-2xs font-semibold"
-                  : "text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground",
-              )}
+              variant={editor.isActive("link") ? "primary" : "ghost"}
+              aria-pressed={editor.isActive("link")}
+              size="icon"
+              className="size-11 gap-1 rounded-lg sm:h-8 sm:w-auto sm:px-2"
             >
               <Link2 className="h-3.5 w-3.5" />
               <span className="text-[11px] hidden sm:inline">{tr("Link")}</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
               type="button"
               title={tr("Upload / Embed Image")}
               disabled={isUploading}
+              aria-busy={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="rounded-lg p-1.5 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/15 transition-colors cursor-pointer flex items-center gap-1 font-semibold"
+              variant="ghost"
+              size="icon"
+              className="size-11 gap-1 rounded-lg sm:h-8 sm:w-auto sm:px-2"
             >
               {isUploading ? (
-                <Upload className="h-3.5 w-3.5 animate-bounce" />
+                <Upload className="h-3.5 w-3.5" />
               ) : (
                 <ImageIcon className="h-3.5 w-3.5" />
               )}
               <span className="text-[11px] hidden sm:inline">{tr("Image")}</span>
-            </button>
+            </Button>
           </div>
 
           {/* Undo / Redo */}
-          <div className="flex items-center gap-0.5 ms-auto">
-            <button
+          <div className="contents sm:ms-auto sm:flex sm:items-center sm:gap-0.5">
+            <Button
               type="button"
               title={tr("Undo (Ctrl+Z)")}
               disabled={!editor.can().undo()}
               onClick={() => editor.chain().focus().undo().run()}
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              variant="ghost"
+              size="icon"
+              className={toolClass}
             >
               <Undo2 className="h-3.5 w-3.5" />
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
               title={tr("Redo (Ctrl+Y)")}
               disabled={!editor.can().redo()}
               onClick={() => editor.chain().focus().redo().run()}
-              className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted dark:hover:bg-white/10 hover:text-foreground disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              variant="ghost"
+              size="icon"
+              className={toolClass}
             >
               <Redo2 className="h-3.5 w-3.5" />
-            </button>
+            </Button>
           </div>
+        </div>
+      )}
+
+      {editable && colorMenuOpen && (
+        <div role="group" aria-label={tr("Text Color")} className="flex flex-wrap gap-1 border-b border-border bg-[var(--nexa-popup-fill)] p-2 text-foreground">
+          {COLOR_PALETTE.map(({ color, label }) => (
+            <Button
+              key={color}
+              type="button"
+              variant="ghost"
+              size="icon"
+              title={label}
+              aria-label={label}
+              aria-pressed={(editor.getAttributes("textStyle").color || "inherit") === color}
+              className={toolClass}
+              onClick={() => {
+                const selection = editor.chain().focus();
+                if (color === "inherit") selection.unsetColor().run();
+                else selection.setColor(color).run();
+                setColorMenuOpen(false);
+              }}
+            >
+              <span className="size-4 rounded-full border border-[var(--nexa-control-contrast-border)]" style={{ backgroundColor: color === "inherit" ? "currentColor" : color }} />
+            </Button>
+          ))}
         </div>
       )}
 
       {/* Advanced Link Popover Dialog */}
       {linkModalOpen && (
-        <div className="p-3 border-b border-border/80 bg-muted/70 dark:bg-black/50 space-y-2 text-xs backdrop-blur-md animate-in fade-in duration-150">
-          <div className="flex items-center justify-between text-[11px] font-bold text-muted-foreground">
+        <div className="space-y-3 border-b border-border bg-[var(--nexa-popup-fill)] p-3 text-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold text-foreground">
             <span className="flex items-center gap-1 text-primary">
               <Link2 className="h-3 w-3" />{tr("Insert / Edit Link")}</span>
-            <span className="text-[10px] text-muted-foreground/80 font-normal">{tr("Press Enter to save · Esc to close")}</span>
+            <span className="text-xs font-normal text-muted-foreground">{tr("Press Enter to save · Esc to close")}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div className="space-y-1">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase">{tr("Display Text")}</label>
-              <input
-                type="text"
-                placeholder={tr("e.g. Click here, Documentation, Figma")}
-                value={linkText}
-                onChange={(e) => setLinkText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddLink();
-                  } else if (e.key === "Escape") {
-                    setLinkModalOpen(false);
-                  }
-                }}
-                className="w-full rounded-xl border border-border/80 bg-background px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-primary shadow-2xs"
-                autoFocus={!linkText}
-              />
-            </div>
+            <Input
+              label={tr("Display Text")}
+              type="text"
+              placeholder={tr("e.g. Click here, Documentation, Figma")}
+              value={linkText}
+              onChange={(e) => setLinkText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAddLink();
+                }
+              }}
+              autoFocus={!linkText}
+            />
 
-            <div className="space-y-1">
-              <label className="text-[10px] font-semibold text-muted-foreground uppercase">{tr("Link URL")}</label>
-              <input
-                type="url"
-                placeholder="https://example.com/page"
-                value={linkUrl}
-                onChange={(e) => setLinkUrl(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    handleAddLink();
-                  } else if (e.key === "Escape") {
-                    setLinkModalOpen(false);
-                  }
-                }}
-                className="w-full rounded-xl border border-border/80 bg-background px-2.5 py-1.5 text-xs text-foreground outline-none focus:border-primary shadow-2xs"
-                autoFocus={Boolean(linkText)}
-              />
-            </div>
+            <Input
+              label={tr("Link URL")}
+              type="url"
+              placeholder="https://example.com/page"
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAddLink();
+                }
+              }}
+              autoFocus={Boolean(linkText)}
+            />
           </div>
 
           <div className="flex items-center justify-between pt-1">
             {editor.isActive("link") ? (
-              <button
+              <Button
                 type="button"
                 onClick={handleRemoveLink}
-                className="text-[11px] text-rose-500 hover:underline font-semibold cursor-pointer"
-              >{tr("Remove Link")}</button>
+                variant="ghost" size="sm" className="text-danger hover:text-danger"
+              >{tr("Remove Link")}</Button>
             ) : (
               <span />
             )}
 
             <div className="flex items-center gap-1.5">
-              <button
+              <Button
                 type="button"
-                onClick={() => setLinkModalOpen(false)}
-                className="rounded-lg px-2.5 py-1 text-muted-foreground hover:text-foreground cursor-pointer text-xs"
-              >{tr("Cancel")}</button>
-              <button
+                onClick={cancelLink}
+                variant="ghost" size="sm"
+              >{tr("Cancel")}</Button>
+              <Button
                 type="button"
                 onClick={handleAddLink}
-                className="rounded-lg px-3 py-1 bg-primary text-primary-foreground font-semibold cursor-pointer shadow-xs text-xs"
-              >{tr("Save Link")}</button>
+                size="sm"
+              >{tr("Save Link")}</Button>
             </div>
           </div>
         </div>
@@ -860,7 +839,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
       {/* Editor Content Area */}
       <div
-        className="p-3.5 flex-1 cursor-text prose prose-sm dark:prose-invert max-w-none focus:outline-none"
+        className="min-w-0 flex-1 cursor-text px-3 py-2 text-foreground wrap-anywhere"
         style={{ minHeight }}
         onClick={() => {
           if (!editor.isFocused) {
@@ -873,52 +852,52 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
 
       {/* Table controls helper toolbar (shows when table is selected) */}
       {editable && editor.isActive("table") && (
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-1 border-t border-border bg-[var(--nexa-surface-l2)] px-3 py-1 text-xs text-muted-foreground">
           <span className="font-bold text-foreground">{tr("Table:")}</span>
-          <button
+          <Button
             type="button"
             onClick={() => editor.chain().focus().addColumnAfter().run()}
-            className="rounded px-1.5 py-0.5 hover:bg-muted dark:hover:bg-white/10"
-          >{tr("+ Col")}</button>
-          <button
+            variant="ghost" size="sm" className="sm:h-8 px-2 text-xs"
+          >{tr("+ Col")}</Button>
+          <Button
             type="button"
             onClick={() => editor.chain().focus().deleteColumn().run()}
-            className="rounded px-1.5 py-0.5 hover:bg-muted dark:hover:bg-white/10 text-rose-500"
-          >{tr("- Col")}</button>
-          <button
+            variant="ghost" size="sm" className="sm:h-8 px-2 text-xs text-danger hover:text-danger"
+          >{tr("- Col")}</Button>
+          <Button
             type="button"
             onClick={() => editor.chain().focus().addRowAfter().run()}
-            className="rounded px-1.5 py-0.5 hover:bg-muted dark:hover:bg-white/10"
-          >{tr("+ Row")}</button>
-          <button
+            variant="ghost" size="sm" className="sm:h-8 px-2 text-xs"
+          >{tr("+ Row")}</Button>
+          <Button
             type="button"
             onClick={() => editor.chain().focus().deleteRow().run()}
-            className="rounded px-1.5 py-0.5 hover:bg-muted dark:hover:bg-white/10 text-rose-500"
-          >{tr("- Row")}</button>
-          <button
+            variant="ghost" size="sm" className="sm:h-8 px-2 text-xs text-danger hover:text-danger"
+          >{tr("- Row")}</Button>
+          <Button
             type="button"
             onClick={() => editor.chain().focus().deleteTable().run()}
-            className="rounded px-1.5 py-0.5 hover:bg-muted dark:hover:bg-white/10 text-rose-600 font-semibold"
-          >{tr("Delete Table")}</button>
+            variant="ghost" size="sm" className="sm:h-8 px-2 text-xs text-danger hover:text-danger"
+          >{tr("Delete Table")}</Button>
         </div>
       )}
 
       {/* Status Bar / Word & Character Count */}
-      <div className="flex items-center justify-between border-t border-border/60 bg-muted/20 dark:border-white/5 px-3 py-1.5 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 border-t border-border bg-[var(--nexa-surface-l2)] px-3 py-1 text-xs text-muted-foreground">
         <div className="flex items-center gap-3">
           <span>{formatNumber(wordCount)}{" "}{tr("words")}</span>
           <span>{formatNumber(charCount)}{" "}{tr("characters")}</span>
         </div>
 
-        <button
+        <Button
           type="button"
           onClick={handleCopyText}
-          className="flex items-center gap-1 hover:text-foreground transition-colors cursor-pointer"
+          variant="ghost" size="sm" className="gap-1 px-2 text-xs sm:h-8"
         >
           {copied ? (
             <>
-              <Check className="h-3 w-3 text-emerald-500" />
-              <span className="text-emerald-500 font-semibold">{tr("Copied!")}</span>
+              <Check className="h-3 w-3 text-[var(--nexa-status-success-text)]" />
+              <span className="text-[var(--nexa-status-success-text)] font-semibold">{tr("Copied!")}</span>
             </>
           ) : (
             <>
@@ -926,7 +905,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
               <span>{tr("Copy text")}</span>
             </>
           )}
-        </button>
+        </Button>
       </div>
     </div>
   );

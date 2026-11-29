@@ -235,7 +235,7 @@ export const CardTimer: React.FC<CardTimerProps> = ({ cardId }) => {
                 <button
                   type="button"
                   onClick={() => deleteTimeLog.mutate({ id: log.id, cardId })}
-                  className="text-slate-400 hover:text-rose-500 transition-colors p-1"
+                  className="text-muted-foreground hover:text-danger transition-colors p-1"
                   title={tr("Delete log")}
                 >
                   <Trash2 className="w-3 h-3" />

@@ -190,7 +190,7 @@ export const CardDependencies: React.FC<CardDependenciesProps> = ({ card }) => {
                   onClick={() =>
                     removeLink.mutate({ cardId: card.id, linkId: link.id })
                   }
-                  className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 rounded transition-all cursor-pointer"
+                  className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-danger rounded transition-all cursor-pointer"
                   title={tr("Remove link")}
                 >
                   <X className="w-3.5 h-3.5" />
@@ -201,7 +201,7 @@ export const CardDependencies: React.FC<CardDependenciesProps> = ({ card }) => {
         </div>
       ) : (
         !isAdding && (
-          <div className="text-xs text-slate-400 dark:text-slate-500 italic py-1">{tr("No dependencies or links connected yet.")}</div>
+          <div className="text-xs text-muted-foreground italic py-1">{tr("No dependencies or links connected yet.")}</div>
         )
       )}
     </div>

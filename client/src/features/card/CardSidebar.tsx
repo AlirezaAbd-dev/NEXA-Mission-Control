@@ -1,17 +1,11 @@
 import { tr, useUiLocale } from "@/i18n";
 import { CardEnterpriseFields } from "./CardEnterpriseFields";
 import React from "react";
-import {
-  Calendar,
-  Clock,
-  Tag,
-  UserCheck,
-  Flag,
-  Hash,
-  FileText,
-} from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { Input } from "@/components/ui/Input";
+import { DatePicker } from "@/components/ui/DatePicker";
 import { CardTimer } from "./CardTimer";
 import { CardCustomFields } from "./CardCustomFields";
 import { useUpdateCard } from "@/hooks/card/useUpdateCard";
@@ -53,13 +47,6 @@ export const CardSidebar: React.FC<CardSidebarProps> = ({
     updateCard.mutate({
       id: card.id,
       column_id: val,
-    });
-  };
-
-  const handleDueDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    updateCard.mutate({
-      id: card.id,
-      due_date: e.target.value || "",
     });
   };
 
@@ -105,201 +92,134 @@ export const CardSidebar: React.FC<CardSidebarProps> = ({
   };
 
   return (
-    <>
-      <div className="space-y-5">
-        {/* Status Column */}
+    <div className="space-y-4">
+      <div className={columns.length ? "grid grid-cols-2 gap-2.5" : ""}>
         {columns.length > 0 && (
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-secondary-foreground uppercase tracking-wider">{tr("Status")}</label>
-            <Select
-              ariaLabel={tr("Status")}
-              value={card.column_id}
-              onChange={handleColumnChange}
-            >
-              {columns.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
-
-        {/* Priority */}
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-secondary-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Flag className="w-3.5 h-3.5 text-emerald-500" />{tr("Priority")}</label>
           <Select
-            ariaLabel={tr("Priority")}
-            value={card.priority}
-            onChange={handlePriorityChange}
-          >
-            <option value="urgent">{tr("Urgent")}</option>
-            <option value="high">{tr("High")}</option>
-            <option value="medium">{tr("Medium")}</option>
-            <option value="low">{tr("Low")}</option>
-            <option value="no_priority">{tr("No Priority")}</option>
-          </Select>
-        </div>
+            label={tr("Status")}
+            value={card.column_id}
+            onChange={handleColumnChange}
+            options={columns.map(column => ({ value: column.id, label: column.name }))}
+          />
+        )}
+        <Select label={tr("Priority")} value={card.priority} onChange={handlePriorityChange}>
+          <option value="urgent">{tr("Urgent")}</option>
+          <option value="high">{tr("High")}</option>
+          <option value="medium">{tr("Medium")}</option>
+          <option value="low">{tr("Low")}</option>
+          <option value="no_priority">{tr("No Priority")}</option>
+        </Select>
+      </div>
 
-        {/* Story Points & Estimation */}
-        <div className="grid grid-cols-2 gap-2">
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-secondary-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <Hash className="w-3.5 h-3.5 text-primary" />{tr("Points")}</label>
+      <div className="grid gap-2.5 min-[360px]:grid-cols-2">
+        <DatePicker
+          compact
+          label={tr("Start date")}
+          value={card.start_date?.slice(0, 10) || ""}
+          onChange={e => updateCard.mutate({ id: card.id, start_date: e.target.value })}
+        />
+        <div className="min-w-0" data-shortcut="due">
+          <DatePicker
+            compact
+            label={tr("Due date")}
+            value={card.due_date?.slice(0, 10) || ""}
+            onChange={e => updateCard.mutate({ id: card.id, due_date: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <div data-shortcut="assignees" role="group" aria-label={tr("Assignees")} className="space-y-1">
+        <h3 className="text-sm font-medium">{tr("Assignees")}</h3>
+        <div className="flex flex-wrap gap-1">
+          {members.map(member => {
+            const isAssigned = card.assignees.some(assignee => assignee.user_id === member.user_id);
+            return (
+              <Button
+                key={member.id}
+                type="button"
+                size="sm"
+                variant={isAssigned ? "primary" : "ghost"}
+                aria-pressed={isAssigned}
+                onClick={() => toggleAssignee(member.user_id)}
+                className="h-auto min-h-11 max-w-full rounded-full border border-border px-2.5 py-1 text-xs whitespace-normal wrap-anywhere sm:min-h-8"
+              >
+                {member.display_name || member.username}
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div data-shortcut="labels" role="group" aria-label={tr("Labels")} className="space-y-1">
+        <h3 className="text-sm font-medium">{tr("Labels")}</h3>
+        {workspaceLabels.length === 0 && (
+          <p className="text-xs text-muted-foreground">{tr("No labels configured.")}</p>
+        )}
+        <div className="flex flex-wrap gap-1">
+          {workspaceLabels.map(label => {
+            const hasLabel = card.labels.some(item => item.id === label.id);
+            return (
+              <Button
+                key={label.id}
+                type="button"
+                size="sm"
+                variant="ghost"
+                aria-pressed={hasLabel}
+                onClick={() => toggleLabel(label.id)}
+                className={`h-auto min-h-11 max-w-full gap-1.5 rounded-full border px-2.5 py-1 text-xs whitespace-normal wrap-anywhere sm:min-h-8 ${hasLabel ? "border-primary/60 bg-primary/10 text-primary" : "border-border"}`}
+              >
+                <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: label.color }} aria-hidden="true" />
+                {label.name}
+              </Button>
+            );
+          })}
+        </div>
+      </div>
+
+      <CardTimer cardId={card.id} />
+
+      <details className="group/advanced border-t border-border">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg py-2 text-sm font-semibold text-foreground focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+          {tr("Workflow & advanced settings")}
+          <ChevronDown className="size-4 shrink-0 transition-transform group-open/advanced:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+        </summary>
+        <div className="space-y-4 pb-2">
+          <div className="grid grid-cols-2 gap-2.5">
             <Input
+              label={tr("Story points")}
               type="number"
-              aria-label={tr("Story points")}
               step="1"
               min="0"
               value={card.story_points ?? ""}
               onChange={handleStoryPointsChange}
               placeholder="e.g. 5"
-              className="text-sm"
+              inputMode="numeric"
             />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-secondary-foreground uppercase tracking-wider flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-primary" />{tr("Est. Hours")}</label>
             <Input
+              label={tr("Est. Hours")}
               type="number"
-              aria-label={tr("Estimated hours")}
               step="0.5"
               min="0"
               value={card.estimated_hours ?? ""}
               onChange={handleEstimatedHoursChange}
               placeholder="e.g. 4.5"
-              className="text-sm"
+              inputMode="decimal"
             />
           </div>
+          <Button
+            type="button"
+            size="sm"
+            variant={card.is_template ? "secondary" : "ghost"}
+            aria-pressed={card.is_template}
+            onClick={handleToggleTemplate}
+            className="h-auto min-h-11 rounded-xl border border-border whitespace-normal text-start sm:min-h-9"
+          >
+            {tr("Mark as Reusable Template")}
+          </Button>
+          <CardEnterpriseFields card={card} />
+          <CardCustomFields card={card} />
         </div>
-
-        {/* Assignees */}
-        <div data-shortcut="assignees" className="space-y-1.5">
-          <label className="text-xs font-semibold text-secondary-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <UserCheck className="w-3.5 h-3.5 text-primary" />{tr("Assignees")}</label>
-          <div className="flex flex-wrap gap-1.5">
-            {members.map((member) => {
-              const isAssigned = card.assignees.some(
-                (a) => a.user_id === member.user_id,
-              );
-              return (
-                <button
-                  key={member.id}
-                  type="button"
-                  aria-pressed={isAssigned}
-                  onClick={() => toggleAssignee(member.user_id)}
-                  className={`text-xs px-2.5 py-1 rounded-full border transition-all cursor-pointer ${
-                    isAssigned
-                      ? "bg-primary text-primary-foreground border-primary font-semibold"
-                      : "bg-[var(--nexa-surface-l2)] text-muted-foreground border-[var(--nexa-divider)] hover:border-primary/40 hover:text-foreground"
-                  }`}
-                >
-                  {member.display_name || member.username}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Labels */}
-        <div data-shortcut="labels" className="space-y-1.5">
-          <label className="text-xs font-semibold text-secondary-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Tag className="w-3.5 h-3.5 text-primary" />{tr("Labels")}</label>
-          {workspaceLabels.length === 0 && (
-            <p className="text-xs text-muted-foreground">{tr("No labels configured.")}</p>
-          )}
-          <div className="flex flex-wrap gap-1.5">
-            {workspaceLabels.map((lbl) => {
-              const hasLabel = card.labels.some((l) => l.id === lbl.id);
-              return (
-                <button
-                  key={lbl.id}
-                  type="button"
-                  onClick={() => toggleLabel(lbl.id)}
-                  className="text-xs px-2.5 py-1 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer"
-                  style={{
-                    backgroundColor: hasLabel
-                      ? `${lbl.color}25`
-                      : "transparent",
-                    borderColor: hasLabel
-                      ? lbl.color
-                      : "var(--nexa-divider)",
-                    color: hasLabel ? lbl.color : "inherit",
-                  }}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full"
-                    style={{ backgroundColor: lbl.color }}
-                  />
-                  {lbl.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-secondary-foreground uppercase">{tr("Start date")}</label>
-          <Input
-            type="date"
-            aria-label={tr("Start date")}
-            value={card.start_date?.slice(0, 10) || ""}
-            onChange={(e) =>
-              updateCard.mutate({ id: card.id, start_date: e.target.value })
-            }
-          />
-        </div>
-        {/* Due Date */}
-        <div data-shortcut="due" className="space-y-1.5">
-          <label className="text-xs font-semibold text-secondary-foreground uppercase tracking-wider flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-primary" />{tr("Due Date")}</label>
-          <Input
-            aria-label={tr("Due date")}
-            type="date"
-            value={card.due_date ? card.due_date.slice(0, 10) : ""}
-            onChange={handleDueDateChange}
-          />
-        </div>
-
-        <CardTimer cardId={card.id} />
-
-        <details className="rounded-xl border border-[var(--nexa-divider)] p-3">
-          <summary className="cursor-pointer text-sm font-semibold text-foreground">{tr("Workflow & advanced settings")}</summary>
-          <div className="space-y-4 pt-4">
-            {/* Template Toggle */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-secondary-foreground uppercase tracking-wider flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-primary" />{tr("Template")}</label>
-              <button
-                type="button"
-                onClick={handleToggleTemplate}
-                className={`w-full text-xs p-2 rounded-lg border font-medium flex items-center justify-between transition-all cursor-pointer ${
-                  card.is_template
-                    ? "bg-primary/10 border-primary/40 text-primary font-semibold"
-                    : "bg-[var(--nexa-surface-l2)] border-[var(--nexa-divider)] text-muted-foreground hover:border-primary/30"
-                }`}
-              >
-                <span>{tr("Mark as Reusable Template")}</span>
-                <span
-                  className={`w-4 h-4 rounded-full border flex items-center justify-center text-[10px] ${
-                    card.is_template
-                      ? "bg-primary border-primary text-primary-foreground font-bold"
-                      : "border-[var(--nexa-divider)]"
-                  }`}
-                >
-                  {card.is_template ? "✓" : ""}
-                </span>
-              </button>
-            </div>
-
-            {/* Custom Fields System */}
-            <CardEnterpriseFields card={card} />
-            <CardCustomFields card={card} />
-          </div>
-        </details>
-      </div>
-    </>
+      </details>
+    </div>
   );
 };

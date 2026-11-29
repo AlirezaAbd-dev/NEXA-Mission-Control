@@ -1,15 +1,12 @@
 # Screenshot assets
 
-These images show the actual Mission Control interface, captured locally on October 21, 2026. They are screenshots, not proposed interfaces or generated UI mockups.
+The current board, task details, and mobile sheet were captured locally on November 28, 2026 using the fictional Northstar Studio workspace and Studio launch project.
 
 | Asset | View |
 | --- | --- |
-| `kanban-board.jpg` | Dark Kanban board with four workflow columns, colored covers, labels, priorities, estimates, and checklist progress. |
-| `task-details.jpg` | Task modal with a rich description, checklist progress, and task properties. |
-| `calendar-planning.jpg` | Weekly calendar with scheduled tasks and the current day highlighted. |
+| `kanban-board.jpg` | Compact toolbar, project navigation, and four task columns. |
+| `task-details.jpg` | Desktop task details, checklist progress, and properties. |
+| `mobile-add-task.jpg` | Mobile Add task sheet with optional fields expanded. |
+| `calendar-planning.jpg` | Earlier weekly calendar capture from October 21, 2026. |
 
-The fictional Studio workspace contains an Autumn launch project, 12 tasks, and three sample teammates. Captures used a separate local SQLite database and upload directory. No customer records, production accounts, credentials, or real project content are included. The temporary database, authentication bootstrap, and local preview files are removed after capture.
-
-To refresh the images, run the current app against isolated sample data, populate the views, and capture the rendered UI with fonts loaded and no loading/error overlays. Keep filenames stable so README links continue to work. Do not retouch interface elements to imply unavailable features.
-
-Applicability: this is shared project documentation for all business activities. It changes no product behavior, eligibility checks, API access, customer AI workflows, or historical records.
+The current captures used an isolated local database with sample tasks. To refresh them, populate the current app with fictional data and capture its rendered views after fonts and data have loaded.

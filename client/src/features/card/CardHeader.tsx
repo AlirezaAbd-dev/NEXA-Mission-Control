@@ -55,7 +55,7 @@ export function CardHeader({ card, onClose }: CardHeaderProps) {
     <header className="relative border-b border-border bg-card">
       {hasCover && (
         <div
-          className="h-16 sm:h-20 w-full overflow-hidden"
+          className="h-8 sm:h-12 w-full overflow-hidden"
           style={
             card.cover_url?.startsWith("#")
               ? { backgroundColor: card.cover_url }
@@ -78,17 +78,13 @@ export function CardHeader({ card, onClose }: CardHeaderProps) {
           aria-label={tr("Close modal")}
           title={tr("Close (Esc)")}
           onClick={onClose}
-          className="absolute top-3 end-3 z-30 h-9 w-9 rounded-xl border border-border bg-card/95 text-foreground shadow-sm hover:bg-muted"
+          className={`absolute end-2 z-30 size-11 text-foreground sm:size-9 ${hasCover ? "top-1 bg-card/95" : "top-2"}`}
         >
           <X size={17} />
         </Button>
       )}
-      <div
-        className={
-          "p-4 sm:px-6 sm:py-4 space-y-3 " + (!hasCover ? "pe-16 sm:pe-16" : "")
-        }
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="space-y-1 px-4 py-2.5 sm:px-5">
+        <div className={`flex flex-wrap items-center justify-between gap-x-2 gap-y-0 ${!hasCover && onClose ? "pe-10" : ""}`}>
           <div className="flex items-center flex-wrap gap-2">
             <span className="rounded-lg bg-primary/10 px-2 py-1 text-[11px] font-mono font-semibold text-primary">
               CARD-{card.id.slice(-6).toUpperCase()}
@@ -156,10 +152,10 @@ export function CardHeader({ card, onClose }: CardHeaderProps) {
               )}
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-0.5 sm:gap-1">
             <CardWatchers card={card} />
             <CardVoteButton card={card} />
-            <CardRemoveButton card={card} onRemoved={onClose} />
+            <CardRemoveButton card={card} onRemoved={onClose} compact />
           </div>
         </div>
         {editing ? (
@@ -196,9 +192,9 @@ export function CardHeader({ card, onClose }: CardHeaderProps) {
                 setEditing(true);
               }}
               title={tr("Edit task title")}
-              className="h-auto min-h-9 w-full justify-start px-0 hover:bg-transparent gap-2 text-start text-lg sm:text-xl font-bold whitespace-normal leading-snug"
+              className="h-auto min-h-9 w-full justify-start px-0 hover:bg-transparent gap-2 text-start text-base sm:text-lg font-bold whitespace-normal leading-snug"
             >
-              <span className="min-w-0 break-words">{card.title}</span>
+              <span className="min-w-0 wrap-anywhere" dir="auto">{card.title}</span>
               <Pencil size={14} className="shrink-0 text-muted-foreground" />
             </Button>
           </h2>

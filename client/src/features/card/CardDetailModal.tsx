@@ -14,125 +14,109 @@ import { CardComments } from "./CardComments";
 import { CardSidebar } from "./CardSidebar";
 import { useCard } from "@/hooks/card/useCard";
 import { useBoard } from "@/hooks/board/useBoard";
+import { useMobileViewport } from "@/hooks/useMobileViewport";
+import type { BoardColumn, Card } from "@/types";
 import { useUiStore } from "@/stores/ui.store";
+
+const taskSections = [
+  { id: "description", label: "Description" },
+  { id: "work", label: "Work" },
+  { id: "activity", label: "Activity" },
+  { id: "properties", label: "Properties" },
+] as const;
+
+type TaskSection = typeof taskSections[number]["id"];
 
 export const CardDetailModal: React.FC = () => {
   useUiLocale();
   const activeCardId = useUiStore((s) => s.activeCardId);
   const closeCardModal = useUiStore((s) => s.closeCardModal);
-  const [activeTab, setActiveTab] = React.useState<"comments" | "activity">(
-    "comments",
-  );
-
-  const [pane, setPane] = React.useState<"details" | "properties">("details");
-  const { data: card, isLoading } = useCard(activeCardId || "");
+  const { data: card, isError, refetch } = useCard(activeCardId || "");
   const { data: board } = useBoard(card?.project_id || "");
 
   if (!activeCardId) return null;
 
   return (
     <Modal
-      isOpen={!!activeCardId}
+      isOpen
       onClose={closeCardModal}
       size="full"
-      className="w-[96vw] max-w-[1720px] h-[94vh] max-h-[96vh] md:bg-card md:backdrop-blur-none"
+      className="max-w-[1320px] h-[min(860px,calc(100dvh-3rem))] md:bg-card"
       hideHeaderClose={!!card}
-      header={
-        card ? <CardHeader card={card} onClose={closeCardModal} /> : undefined
-      }
-      contentClassName="p-0 sm:p-0 flex flex-col overflow-hidden"
+      header={card ? <CardHeader key={card.id} card={card} onClose={closeCardModal} /> : undefined}
+      contentClassName="!p-0 flex flex-col !overflow-hidden"
     >
-      {isLoading || !card ? (
-        <div className="p-12 text-center text-slate-500 animate-pulse">{tr("Loading card details...")}</div>
-      ) : (
-        <div className="flex flex-col flex-1 min-w-0 min-h-0">
-          <div
-            role="group"
-            aria-label={tr("Task sections")}
-            className="flex gap-1 border-b border-border bg-muted/20 px-4 py-2 lg:hidden"
-          >
-            <Button
-              variant={pane === "details" ? "secondary" : "ghost"}
-              size="sm"
-              aria-pressed={pane === "details"}
-              onClick={() => setPane("details")}
-            >{tr("Details & activity")}</Button>
-            <Button
-              data-task-properties
-              variant={pane === "properties" ? "secondary" : "ghost"}
-              size="sm"
-              aria-pressed={pane === "properties"}
-              onClick={() => setPane("properties")}
-            >{tr("Properties")}</Button>
-          </div>
-
-          {/* Main Body */}
-          <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
-            {/* Left Column (Main content) */}
-            <div
-              role="region"
-              aria-label={tr("Task details and activity")}
-              className={
-                "min-w-0 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 lg:p-8 space-y-6 lg:block " +
-                (pane === "details" ? "block" : "hidden")
-              }
-            >
-              <CardDescription card={card} />
-              <CardSubtasks card={card} />
-              <CardChecklists cardId={card.id} projectId={card.project_id} />
-              <CardAttachments card={card} projectId={card.project_id} />
-              <CardDependencies card={card} />
-              <CardNotes key={card.id} card={card} />
-
-              {/* Tabs for Comments & Activity History */}
-              <div className="space-y-4 pt-2 border-t border-[var(--nexa-divider)]">
-                <div className="flex items-center gap-4 border-b border-[var(--nexa-divider)]">
-                  <button
-                    type="button"
-                    data-nexa-tab="underline"
-                    aria-selected={activeTab === "comments"}
-                    onClick={() => setActiveTab("comments")}
-                    className={`pb-2.5 px-2.5 text-xs font-semibold uppercase tracking-wider transition-colors relative cursor-pointer ${
-                      activeTab === "comments"
-                        ? "text-primary font-bold"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >{tr("Comments")}</button>
-
-                  <button
-                    type="button"
-                    data-nexa-tab="underline"
-                    aria-selected={activeTab === "activity"}
-                    onClick={() => setActiveTab("activity")}
-                    className={`pb-2.5 px-2.5 text-xs font-semibold uppercase tracking-wider transition-colors relative cursor-pointer ${
-                      activeTab === "activity"
-                        ? "text-primary font-bold"
-                        : "text-muted-foreground hover:text-foreground"
-                    }`}
-                  >{tr("Audit History")}</button>
-                </div>
-
-                {activeTab === "comments" ? (
-                  <CardComments cardId={card.id} projectId={card.project_id} />
-                ) : (
-                  <CardActivityStream cardId={card.id} />
-                )}
-              </div>
-            </div>
-
-            {/* Right Column (1/3 width) */}
-            <aside
-              aria-label={tr("Task properties")}
-              className={
-                "min-w-0 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 bg-muted/20 lg:border-s border-border lg:block " +
-                (pane === "properties" ? "block" : "hidden")
-              }
-            >
-              <CardSidebar card={card} columns={board?.columns} />
-            </aside>
-          </div>
+      {card ? <TaskDetailBody key={card.id} card={card} columns={board?.columns} /> : (
+        <div className="grid flex-1 place-content-center gap-3 p-6 text-sm text-muted-foreground">
+          {isError ? (
+            <>
+              <p role="alert">{tr("Unable to load task details.")}</p>
+              <Button onClick={() => void refetch()} variant="secondary">{tr("Retry")}</Button>
+            </>
+          ) : <p role="status">{tr("Loading card details...")}</p>}
         </div>
       )}
     </Modal>
   );
 };
+
+function TaskDetailBody({ card, columns }: { card: Card; columns?: BoardColumn[] }) {
+  const id = React.useId();
+  const isMobile = useMobileViewport("(max-width: 1023px)");
+  const [section, setSection] = React.useState<TaskSection>("description");
+  const [activity, setActivity] = React.useState<"comments" | "history">("comments");
+  const content = React.useRef<HTMLDivElement>(null);
+  const currentSection = !isMobile && section === "properties" ? "description" : section;
+  const showActivity = currentSection === "activity";
+
+  return (
+    <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(320px,28%)]">
+      <div role="group" aria-label={tr("Task sections")} className="flex shrink-0 flex-wrap items-center gap-x-1 border-b border-border px-3 sm:px-5">
+        {taskSections.map(({ id: value, label }) => (
+          <Button
+            key={value}
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-pressed={currentSection === value}
+            aria-controls={id + value}
+            data-task-properties={value === "properties" ? "" : undefined}
+            onClick={() => {
+              if (value === currentSection || (value === "properties" && !isMobile)) return;
+              content.current?.scrollTo({ top: 0 });
+              setSection(value);
+            }}
+            className={`rounded-none border-b-2 px-2 text-xs sm:px-3 sm:text-sm ${value === "properties" ? "lg:hidden" : ""} ${currentSection === value ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}
+          >{tr(label)}</Button>
+        ))}
+      </div>
+
+      <div ref={content} className={`min-h-0 min-w-0 overflow-y-auto overscroll-contain ${currentSection === "properties" ? "hidden" : ""}`}>
+        <section id={id + "description"} aria-label={tr("Description")} hidden={currentSection !== "description"} className="px-3 py-4 sm:px-5">
+          <CardDescription card={card} />
+        </section>
+        <section id={id + "work"} aria-label={tr("Work")} hidden={currentSection !== "work"} className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6">
+          <CardSubtasks card={card} />
+          <CardChecklists cardId={card.id} projectId={card.project_id} />
+          <CardAttachments card={card} projectId={card.project_id} />
+          <CardDependencies card={card} />
+          <CardNotes card={card} />
+        </section>
+        <section id={id + "activity"} aria-label={tr("Activity")} hidden={!showActivity} className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+          <div role="group" aria-label={tr("Activity")} className="flex flex-wrap gap-1">
+            <Button size="sm" variant={activity === "comments" ? "secondary" : "ghost"} aria-pressed={activity === "comments"} onClick={() => setActivity("comments")}>{tr("Comments")}</Button>
+            <Button size="sm" variant={activity === "history" ? "secondary" : "ghost"} aria-pressed={activity === "history"} onClick={() => setActivity("history")}>{tr("Audit History")}</Button>
+          </div>
+          <div hidden={activity !== "comments"}>
+            <CardComments cardId={card.id} projectId={card.project_id} />
+          </div>
+          {showActivity && activity === "history" && <CardActivityStream cardId={card.id} />}
+        </section>
+      </div>
+
+      <aside id={id + "properties"} aria-label={tr("Task properties")} className={`min-h-0 min-w-0 overflow-y-auto overscroll-contain p-4 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:border-s lg:border-border lg:bg-muted/20 lg:block ${currentSection === "properties" ? "" : "hidden"}`}>
+        <CardSidebar card={card} columns={columns} />
+      </aside>
+    </div>
+  );
+}

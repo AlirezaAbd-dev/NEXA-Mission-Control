@@ -150,22 +150,13 @@ html.dark {
   --safe-right: env(safe-area-inset-right, 0px);
 }
 
-html:has([data-nexa-surface="app"]) {
-  --nexa-surface-l0: light-dark(#f5f7f8, #0b0d11);
-  --scrollbar-track: var(--nexa-surface-l0);
-  --scrollbar-thumb: light-dark(
-    color-mix(in srgb, var(--nexa-action-primary-bg) 65%, black),
-    var(--nexa-action-primary-bg)
-  );
-  --scrollbar-thumb-hover: color-mix(in srgb, var(--scrollbar-thumb) 88%, light-dark(black, white));
-}
-
 html:has([data-nexa-surface="app"]),
 [data-nexa-palette-preview] {
   --nexa-action-primary-bg: light-dark(#047857, #34d399);
   --nexa-action-primary-fg: light-dark(#fff, #0b0d11);
 }
 
+html:has([data-nexa-surface="app"]),
 [data-nexa-surface="app"],
 [data-nexa-palette-preview] {
   --nexa-action-danger-bg: light-dark(#b91c1c, #f87171);
@@ -245,6 +236,16 @@ html:has([data-nexa-surface="app"]),
   --color-app-info: var(--nexa-status-info-text);
 }
 
+html:has([data-nexa-surface="app"]) {
+  --scrollbar-track: var(--nexa-surface-l0);
+  --scrollbar-thumb: light-dark(
+    color-mix(in srgb, var(--nexa-action-primary-bg) 65%, black),
+    var(--nexa-action-primary-bg)
+  );
+  --scrollbar-thumb-hover: color-mix(in srgb, var(--scrollbar-thumb) 88%, light-dark(black, white));
+}
+
+html.dark:has([data-nexa-surface="app"]),
 html.dark [data-nexa-surface="app"] {
   --nexa-elevation-subtle: inset 0 1px 0 rgb(248 250 252 / 5%);
 }
@@ -260,6 +261,7 @@ html[data-ui-theme="amber"]:has([data-nexa-surface="app"]),
   --nexa-action-primary-fg: light-dark(#111318, #0b0d11);
 }
 
+html[data-ui-theme="amber"]:has([data-nexa-surface="app"]),
 html[data-ui-theme="amber"] [data-nexa-surface="app"],
 [data-nexa-palette-preview="amber"] {
   --nexa-brand-lowlight: light-dark(#745000, color-mix(in srgb, var(--nexa-brand-main) 76%, var(--color-app-text-main)));
@@ -296,13 +298,13 @@ html[data-ui-theme="brown"]:has([data-nexa-surface="app"]),
 }
 
 @layer utilities {
-  :where([data-nexa-surface="app"]) .text-primary {
+  :where(html:has([data-nexa-surface="app"])) .text-primary {
     color: var(--nexa-accent-ink);
   }
 
   @media (hover: hover) {
-    :where([data-nexa-surface="app"]) .hover\:text-primary:hover,
-    :where([data-nexa-surface="app"]) .group:hover .group-hover\:text-primary {
+    :where(html:has([data-nexa-surface="app"])) .hover\:text-primary:hover,
+    :where(html:has([data-nexa-surface="app"])) .group:hover .group-hover\:text-primary {
       color: var(--nexa-accent-ink);
     }
   }
@@ -311,36 +313,36 @@ html[data-ui-theme="brown"]:has([data-nexa-surface="app"]),
 /* ─────────────────────────────────────────────
    NEXA Component Primitives & Shell Rules
    ───────────────────────────────────────────── */
-[data-nexa-surface="app"] .nexa-action-primary {
+html:has([data-nexa-surface="app"]) .nexa-action-primary {
   --nexa-button-bg: var(--nexa-action-primary-bg);
   --nexa-button-fg: var(--nexa-action-primary-fg);
   --nexa-button-hover: var(--nexa-action-primary-bg-hover);
   --nexa-button-active: var(--nexa-action-primary-bg-active);
 }
 
-[data-nexa-surface="app"] .nexa-action-danger {
+html:has([data-nexa-surface="app"]) .nexa-action-danger {
   --nexa-button-bg: var(--nexa-action-danger-bg);
   --nexa-button-fg: var(--nexa-action-danger-fg);
   --nexa-button-hover: var(--nexa-action-danger-bg-hover);
   --nexa-button-active: var(--nexa-action-danger-bg-active);
 }
 
-[data-nexa-surface="app"] :is(.nexa-action-primary, .nexa-action-danger) {
+html:has([data-nexa-surface="app"]) :is(.nexa-action-primary, .nexa-action-danger) {
   background-color: var(--nexa-button-bg);
   color: var(--nexa-button-fg);
 }
 
 @media (hover: hover) {
-  [data-nexa-surface="app"] :is(.nexa-action-primary, .nexa-action-danger):hover:not(:disabled, [aria-disabled="true"]) {
+  html:has([data-nexa-surface="app"]) :is(.nexa-action-primary, .nexa-action-danger):hover:not(:disabled, [aria-disabled="true"]) {
     background-color: var(--nexa-button-hover);
   }
 }
 
-[data-nexa-surface="app"] :is(.nexa-action-primary, .nexa-action-danger):active:not(:disabled, [aria-disabled="true"]) {
+html:has([data-nexa-surface="app"]) :is(.nexa-action-primary, .nexa-action-danger):active:not(:disabled, [aria-disabled="true"]) {
   background-color: var(--nexa-button-active);
 }
 
-[data-nexa-surface="app"] :is(.nexa-action-secondary, .nexa-action-outline):not([data-nexa-choice]) {
+html:has([data-nexa-surface="app"]) :is(.nexa-action-secondary, .nexa-action-outline):not([data-nexa-choice]) {
   background-color: var(--nexa-secondary-fill);
   color: var(--color-app-text-main);
   border: 0;
@@ -348,44 +350,44 @@ html[data-ui-theme="brown"]:has([data-nexa-surface="app"]),
 }
 
 @media (hover: hover) {
-  [data-nexa-surface="app"] :is(.nexa-action-secondary, .nexa-action-outline, .nexa-action-ghost):hover:not(:disabled, [aria-disabled="true"], [data-nexa-choice], [data-nexa-filter-chip]) {
+  html:has([data-nexa-surface="app"]) :is(.nexa-action-secondary, .nexa-action-outline, .nexa-action-ghost):hover:not(:disabled, [aria-disabled="true"], [data-nexa-choice], [data-nexa-filter-chip]) {
     background-color: var(--nexa-secondary-hover);
   }
 }
 
-[data-nexa-surface="app"] :is(.nexa-action, [data-nexa-toggle]):focus-visible {
+html:has([data-nexa-surface="app"]) :is(.nexa-action, [data-nexa-toggle]):focus-visible {
   outline: 2px solid var(--nexa-focus-outer);
   outline-offset: 2px;
   box-shadow: 0 0 0 2px var(--nexa-focus-inner);
 }
 
-[data-nexa-surface="app"] [data-nexa-field] {
+html:has([data-nexa-surface="app"]) [data-nexa-field] {
   background-color: var(--nexa-field-fill);
   border: 1px solid var(--nexa-field-border);
   border-radius: 0.75rem;
   box-shadow: none;
 }
 
-[data-nexa-surface="app"] :is(button[data-nexa-field], [data-nexa-field]:has(> input:not([type="file"]))) {
+html:has([data-nexa-surface="app"]) :is(button[data-nexa-field], [data-nexa-field]:has(> input:not([type="file"]))) {
   min-height: 2.75rem;
 }
 
 @media (hover: hover) {
-  [data-nexa-surface="app"] [data-nexa-field]:hover:not([data-invalid="true"], :disabled, :has(:disabled)) {
+  html:has([data-nexa-surface="app"]) [data-nexa-field]:hover:not([data-invalid="true"], :disabled, :has(:disabled)) {
     border-color: var(--nexa-field-border-hover);
   }
 }
 
-[data-nexa-surface="app"] [data-nexa-field]:focus-within {
+html:has([data-nexa-surface="app"]) [data-nexa-field]:focus-within {
   border-color: color-mix(in srgb, var(--nexa-field-focus) 38%, transparent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--nexa-field-focus) 10%, transparent);
 }
 
-[data-nexa-surface="app"] [data-nexa-field]:is(:focus-visible, :has(:focus-visible)) {
+html:has([data-nexa-surface="app"]) [data-nexa-field]:is(:focus-visible, :has(:focus-visible)) {
   outline: none;
 }
 
-[data-nexa-surface="app"] [data-nexa-field][data-invalid="true"] {
+html:has([data-nexa-surface="app"]) [data-nexa-field][data-invalid="true"] {
   border-color: var(--nexa-status-danger-text);
 }
 
@@ -834,12 +836,41 @@ a, button, input, select, textarea, [role="button"], .touch-manipulation {
 .tiptap-content code:not(pre code),
 .ProseMirror code:not(pre code),
 .prose code:not(pre code) {
-  background-color: var(--nexa-brand-surface, rgba(16, 185, 129, 0.12)) !important;
-  color: var(--nexa-accent-ink, #059669) !important;
+  background-color: var(--nexa-brand-surface, var(--color-muted)) !important;
+  color: var(--nexa-accent-ink, var(--color-primary)) !important;
   font-family: monospace !important;
   font-size: 0.85em !important;
   padding: 0.15rem 0.35rem !important;
   border-radius: 0.375rem !important;
+}
+
+/* The editor and saved task descriptions use the same content palette. */
+:where(.tiptap-content, .ProseMirror) pre {
+  margin-block: 0.75rem;
+  overflow-x: auto;
+  border: 1px solid var(--color-app-border);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+  background: var(--nexa-surface-l2, var(--color-app-muted));
+  color: var(--color-app-text-main);
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+:where(.tiptap-content, .ProseMirror) mark {
+  border-radius: 0.25rem;
+  padding-inline: 0.15em;
+  background: var(--nexa-brand-surface-deep, var(--color-app-muted));
+  color: var(--color-app-text-main);
+}
+
+.tiptap-content {
+  caret-color: var(--nexa-accent-ink, var(--color-app-accent));
+}
+
+.tiptap-content ::selection {
+  color: var(--color-app-text-main);
+  background: var(--nexa-brand-surface-deep, var(--color-app-muted));
 }
 
 /* Locale-aware typography and mobile touch geometry. */

@@ -32,6 +32,7 @@ export interface DatePickerProps {
   max?: string;
   triggerClassName?: string;
   ariaLabel?: string;
+  compact?: boolean;
 }
 
 const EN_MONTH_NAMES = [
@@ -84,6 +85,7 @@ export function DatePicker({
   max,
   triggerClassName,
   ariaLabel,
+  compact = false,
 }: DatePickerProps) {
   useUiLocale();
   const isMobile = useMobileViewport();
@@ -190,6 +192,9 @@ export function DatePicker({
           : {}),
       }).format(parsedDate)
     : "";
+  const displayValue = compact && parsedDate && type === "date"
+    ? new Intl.DateTimeFormat(dateLocale(), { dateStyle: "short" }).format(parsedDate)
+    : formattedDisplayValue;
   const select = (date: Date) => {
     if (!withinDateBounds(date, min, max, type === "datetime-local")) return;
     emitChange(calendarValue(date, type === "datetime-local"));
@@ -315,6 +320,8 @@ export function DatePicker({
           id={inputId}
           data-date-trigger
           aria-label={ariaLabel || label || placeholder || tr("Select date")}
+          aria-description={formattedDisplayValue || undefined}
+          title={compact ? formattedDisplayValue || undefined : undefined}
           aria-haspopup="dialog"
           aria-expanded={isOpen}
           aria-controls={popoverId}
@@ -329,17 +336,18 @@ export function DatePicker({
               "border-danger focus-visible:border-danger focus-visible:ring-danger/20 dark:border-danger dark:focus-visible:border-danger dark:focus-visible:ring-danger/30",
             !formattedDisplayValue &&
               "text-muted-foreground/60 dark:text-white/30 font-normal",
+            compact && "gap-1 px-2 text-sm sm:px-2 sm:text-sm",
             triggerClassName,
           )}
         >
           <span className="truncate font-medium">
-            {formattedDisplayValue ||
+            {displayValue ||
               placeholder ||
               (type === "datetime-local"
                 ? t("common.selectDateTime", "انتخاب تاریخ و ساعت")
                 : t("common.selectDate", "انتخاب تاریخ"))}
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className={cn("flex shrink-0 items-center", compact ? "gap-0.5" : "gap-1.5")}>
             {value && !disabled && (
               <span
                 role="button"

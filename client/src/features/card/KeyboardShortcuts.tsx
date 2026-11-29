@@ -47,7 +47,7 @@ export function KeyboardShortcuts() {
         e.preventDefault();
         setConfirm(true);
       }
-      if (e.key === " " && user) {
+      if (e.key === " " && user && !target.closest('button, a[href], summary, [role="button"]')) {
         e.preventDefault();
         const ids = card.assignees.map((a) => a.user_id);
         assign.mutate({

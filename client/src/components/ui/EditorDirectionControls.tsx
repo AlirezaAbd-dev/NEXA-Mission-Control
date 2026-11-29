@@ -21,14 +21,14 @@ export function EditorDirectionControls({ editor }: { editor: Editor }) {
   });
 
   return (
-    <div role="group" aria-label={tr("Content direction")} dir="ltr" className="flex items-center gap-0.5 border-e border-border/60 dark:border-white/10 pe-1.5 me-0.5">
+    <div role="group" aria-label={tr("Content direction")} dir="ltr" className="flex items-center gap-0.5 border-e border-border pe-1.5 me-0.5">
       {directions.map(({ value, label, description, ...option }) => (
         <Button
           key={value}
           type="button"
           size="sm"
           variant={active[value] ? "primary" : "ghost"}
-          className="h-7 gap-1 px-1.5 rounded-lg text-[11px]"
+          className="h-11 gap-1 sm:h-8 px-1.5 rounded-lg text-[11px]"
           aria-label={description}
           title={tr("{value0} — apply to the current paragraph or selected blocks", { value0: (description) })}
           aria-pressed={active[value]}
