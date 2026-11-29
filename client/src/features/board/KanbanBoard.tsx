@@ -1,7 +1,7 @@
 import { getLocale, normalizeSearch, uiLabel } from "@/i18n";
 import { formatNumber } from "@/i18n";
 import { tr, useUiLocale } from "@/i18n";
-import React, { useState, useRef } from "react";
+import React, { useId, useState, useRef } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -49,6 +49,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   projectId, onAdd, createdTask,
 }) => {
   useUiLocale();
+  const moveFormId = useId();
   const isMobile = useMobileViewport("(max-width: 1023px)");
   const [selectedColumn, setSelectedColumn] = useState("");
   const [moving, setMoving] = useState<Card | null>(null);
@@ -413,8 +414,12 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
           <Button type="submit" isLoading={createColumn.isPending} disabled={!newColumnName.trim()}>{tr("Add Column")}</Button>
         </form>
       </Modal>
-      {moving && <Modal isOpen title={tr("Move to column")} onClose={() => { if (!moveCard.isPending) setMoving(null); }} size="sm">
-        <form className="space-y-3" onSubmit={event => {
+      {moving && <Modal isOpen title={tr("Move to column")} onClose={() => { if (!moveCard.isPending) setMoving(null); }} size="sm"
+        footer={<div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="ghost" disabled={moveCard.isPending} onClick={() => setMoving(null)}>{tr("Cancel")}</Button>
+          <Button type="submit" form={moveFormId} disabled={!destination} isLoading={moveCard.isPending}>{tr("Move task")}</Button>
+        </div>}>
+        <form id={moveFormId} className="space-y-3" onSubmit={event => {
           event.preventDefault();
           if (!destination || destination === moving.column_id || moveCard.isPending) return;
           setMoveError("");
@@ -431,10 +436,6 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
           <CustomSelect label={tr("Column")} value={destination} onChange={setDestination}
             options={columns.filter(column => column.id !== moving.column_id).map(column => ({ value: column.id, label: column.name }))} disabled={moveCard.isPending} />
           {moveError && <p role="alert" className="text-sm text-danger">{moveError}</p>}
-          <div data-dialog-actions className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" disabled={moveCard.isPending} onClick={() => setMoving(null)}>{tr("Cancel")}</Button>
-            <Button type="submit" disabled={!destination} isLoading={moveCard.isPending}>{tr("Move task")}</Button>
-          </div>
         </form>
       </Modal>}
       <DragOverlay dropAnimation={null}>

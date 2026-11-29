@@ -917,8 +917,3 @@ html, body, #root { max-inline-size: 100%; }
   [data-responsive-table] td::before { content: attr(data-label); flex-basis: 100%; font-size: .75rem; color: var(--color-muted-foreground); }
   [data-responsive-table] td > * { max-inline-size: 100%; }
 }
-
-@media (max-width: 767px) {
-  [data-native-sheet] [data-dialog-actions], [data-native-sheet] form > .flex.justify-end:last-child { position: sticky; bottom: 0; background: var(--nexa-surface-l1, var(--color-card)); padding-block: .75rem; padding-bottom: calc(env(safe-area-inset-bottom, 0px) + .75rem); z-index: 2; }
-  [data-native-sheet] { scroll-padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4rem); }
-}

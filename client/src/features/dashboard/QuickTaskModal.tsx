@@ -1,5 +1,5 @@
 import { tr, useUiLocale } from "@/i18n";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Modal } from "@/components/ui/Modal";
 import { Input } from "@/components/ui/Input";
@@ -24,6 +24,7 @@ interface BoardContext {
 
 export function QuickTaskModal({ projects = [], boardContext, onClose }: { projects?: DashboardProject[]; boardContext?: BoardContext; onClose: () => void }) {
   useUiLocale();
+  const formId = useId();
   const [project, setProject] = useState(boardContext?.projectId || projects[0]?.id || "");
   const [column, setColumn] = useState(boardContext?.columnId || "");
   const titleInput = useRef<HTMLInputElement>(null);
@@ -59,8 +60,12 @@ export function QuickTaskModal({ projects = [], boardContext, onClose }: { proje
       else open(task.id);
     },
   });
-  return <Modal isOpen onClose={() => { if (!save.isPending) onClose(); }} title={tr("Create task")} description={boardContext ? undefined : tr("Add work to a project in this workspace.")} size="md" initialFocusRef={titleInput}>
-    <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (title.trim() && columnId && !save.isPending && !board.error) save.mutate(); }}>
+  return <Modal isOpen onClose={() => { if (!save.isPending) onClose(); }} title={tr("Create task")} description={boardContext ? undefined : tr("Add work to a project in this workspace.")} size="md" initialFocusRef={titleInput}
+    footer={<div className="flex flex-wrap justify-end gap-2">
+      <Button type="button" variant="ghost" disabled={save.isPending} onClick={onClose}>{tr("Cancel")}</Button>
+      <Button type="submit" form={formId} disabled={!title.trim() || !columnId || !!board.error || save.isPending} isLoading={save.isPending}>{tr("Create task")}</Button>
+    </div>}>
+    <form id={formId} className="space-y-4" onSubmit={event => { event.preventDefault(); if (title.trim() && columnId && !save.isPending && !board.error) save.mutate(); }}>
       <Input ref={titleInput} label={tr("Task title")} value={title} onChange={e => setTitle(e.target.value)} maxLength={255} required dir="auto" disabled={save.isPending} />
       {!boardContext && <CustomSelect label={tr("Project")} value={project} onChange={value => { setProject(value); setColumn(""); save.reset(); }} disabled={save.isPending} options={projects.map(p => ({ value: p.id, label: p.name }))} />}
       <CustomSelect label={tr("Column")} value={columnId} onChange={setColumn} disabled={save.isPending || board.isLoading || !!board.error} options={columns.map(c => ({ value: c.id, label: c.name }))} />
@@ -91,7 +96,6 @@ export function QuickTaskModal({ projects = [], boardContext, onClose }: { proje
         </fieldset>}
       </>}
       {save.error && <p role="alert" className="text-sm text-danger">{apiError(save.error)}</p>}
-      <div data-dialog-actions className="flex justify-end gap-2"><Button type="button" variant="ghost" disabled={save.isPending} onClick={onClose}>{tr("Cancel")}</Button><Button type="submit" disabled={!title.trim() || !columnId || !!board.error || save.isPending} isLoading={save.isPending}>{tr("Create task")}</Button></div>
     </form>
   </Modal>;
 }

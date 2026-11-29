@@ -8,7 +8,7 @@ import { DirectionalIcon } from "./DirectionalIcon";
 import { tr, useUiLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
 let nextLayer = 100;
-export function NativeBottomSheet({ open, onClose, title, description, header, children, contentClassName = "", initialFocusRef, fullscreen = false }: { open: boolean; onClose: () => void; title?: ReactNode; description?: ReactNode; header?: ReactNode; children: ReactNode; contentClassName?: string; initialFocusRef?: RefObject<HTMLElement | null>; fullscreen?: boolean }) {
+export function NativeBottomSheet({ open, onClose, title, description, header, footer, children, contentClassName = "", initialFocusRef, fullscreen = false }: { open: boolean; onClose: () => void; title?: ReactNode; description?: ReactNode; header?: ReactNode; footer?: ReactNode; children: ReactNode; contentClassName?: string; initialFocusRef?: RefObject<HTMLElement | null>; fullscreen?: boolean }) {
   useUiLocale();
   const [layer] = useState(() => nextLayer += 2);
   const [returnFocus] = useState(() => fullscreen && document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -41,7 +41,8 @@ export function NativeBottomSheet({ open, onClose, title, description, header, c
           {!header && !fullscreen && <Button variant="ghost" size="icon" aria-label={tr("Close modal")} onClick={onClose}><X size={18} /></Button>}
         </div>
         {header && <div className="shrink-0">{header}</div>}
-        <div data-vaul-no-drag className={cn("min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-4 pb-[calc(env(safe-area-inset-bottom,0px)+16px)]", contentClassName)}>{children}</div>
+        <div data-vaul-no-drag className={cn("min-h-0 flex-1 overflow-y-auto overscroll-y-contain p-4", !footer && !fullscreen && "pb-[calc(var(--safe-bottom)+1rem)]", contentClassName)}>{children}</div>
+        {footer && <div data-vaul-no-drag data-dialog-footer="" className={cn("shrink-0 border-t border-border bg-card px-4 pt-3", fullscreen ? "pb-3" : "pb-[calc(var(--safe-bottom)+.75rem)]")}>{footer}</div>}
       </Drawer.Content>
     </Drawer.Portal>
   </Drawer.Root>;

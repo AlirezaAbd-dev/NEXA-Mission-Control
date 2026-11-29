@@ -28,6 +28,7 @@ export interface ModalProps {
   size?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "full";
   className?: string;
   header?: React.ReactNode;
+  footer?: React.ReactNode;
   contentClassName?: string;
   hideHeaderClose?: boolean;
   closeButtonClassName?: string;
@@ -44,6 +45,7 @@ export const Modal = ({
   size = "md",
   className,
   header,
+  footer,
   contentClassName,
   hideHeaderClose = false,
   closeButtonClassName,
@@ -131,7 +133,7 @@ export const Modal = ({
   }, [isOpen, modalId, isMobile, initialFocusRef]);
 
   if (!isOpen) return null;
-  if (isMobile) return <NativeBottomSheet open={isOpen} onClose={onClose} title={title} description={description} header={header} contentClassName={contentClassName} initialFocusRef={initialFocusRef} fullscreen={mobilePresentation === "fullscreen"}>{children}</NativeBottomSheet>;
+  if (isMobile) return <NativeBottomSheet open={isOpen} onClose={onClose} title={title} description={description} header={header} footer={footer} contentClassName={contentClassName} initialFocusRef={initialFocusRef} fullscreen={mobilePresentation === "fullscreen"}>{children}</NativeBottomSheet>;
 
   const sizeClasses = {
     sm: "max-w-sm",
@@ -212,6 +214,7 @@ export const Modal = ({
         >
           {children}
         </div>
+        {footer && <div data-dialog-footer="" className="shrink-0 border-t border-border bg-card px-5 py-3 sm:px-6">{footer}</div>}
       </div>
     </div>,
     document.body,
