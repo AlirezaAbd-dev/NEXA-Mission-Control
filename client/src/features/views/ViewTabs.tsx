@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
-import { MoreHorizontal, Zap, Settings, FolderOpen } from "lucide-react";
+import { ChevronDown, MoreHorizontal, Zap, Settings, FolderOpen } from "lucide-react";
 import { tr, useUiLocale } from "@/i18n";
 import { CustomSelect, Dropdown } from "@/components/ui";
 import { useProject } from "@/hooks/project/useProject";
 import { useAuthStore } from "@/stores/auth.store";
 import { isWorkView, projectSection, readWorkView, saveWorkView } from "@/lib/projectNavigation";
 
-export function ViewTabs({ projectId }: { projectId: string }) {
+export function ViewTabs({ projectId, compact = false }: { projectId: string; compact?: boolean }) {
   useUiLocale();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
@@ -34,6 +34,17 @@ export function ViewTabs({ projectId }: { projectId: string }) {
     { value: "timeline", label: tr("Timeline") },
   ];
   const tool = sections.slice(4).find(item => item.value === current);
+  if (compact) {
+    const destinations = [
+      ...views.map(view => ({ label: view.label, path: view.value })),
+      ...sections.filter(item => item.value !== "work"),
+    ];
+    return <header className="flex min-w-0 flex-1 items-center justify-between gap-1">
+      <h2 className="min-w-0 truncate text-base font-semibold" dir="auto">{project?.name || tr("Project")}</h2>
+      <Dropdown ariaLabel={tr("Project navigation")} trigger={<span className="inline-flex items-center gap-1 px-1.5 text-sm font-medium">{tr("Board")}<ChevronDown size={15} aria-hidden="true" /></span>}
+        items={destinations.map(({ label, path }) => ({ id: path, label, onClick: () => navigate(`/p/${projectId}/${path}`) }))} />
+    </header>;
+  }
   return <header className="shrink-0 min-w-0 space-y-3 border-b border-border pb-3">
     <div className="flex items-center justify-between gap-3 min-w-0">
       <div className="min-w-0 flex items-center gap-2">

@@ -1,7 +1,7 @@
 import { useDesktopNotifications } from "@/hooks/notification/useDesktopNotifications";
 import { useRealtime } from "@/hooks/realtime/useRealtime";
 import { KeyboardShortcuts } from "@/features/card/KeyboardShortcuts";
-import { Outlet, Navigate } from "react-router";
+import { Outlet, Navigate, useMatch } from "react-router";
 import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 import { CommandPalette } from "@/components/common/CommandPalette";
@@ -14,6 +14,7 @@ import { useCurrentUser } from "@/hooks/auth/useCurrentUser";
 export const AppLayout = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const sidebarCollapsed = useUiStore((s) => s.sidebarCollapsed);
+  const onBoard = !!useMatch("/p/:projectId/board");
   useRealtime();
   useDesktopNotifications();
   useCurrentUser(); // Bootstrap current user profile
@@ -31,9 +32,9 @@ export const AppLayout = () => {
         data-nexa-shell={sidebarCollapsed ? "collapsed" : "expanded"}
         className="relative flex h-full w-full flex-col overflow-hidden lg:flex-row"
       >
-        <Sidebar />
+        <Sidebar showBoardUtilities={onBoard} />
         <div className="nexa-shell-main flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden lg:h-full transition-[padding] duration-300 motion-reduce:transition-none">
-          <TopBar />
+          <TopBar hideOnMobile={onBoard} />
           <ReleaseUpdateBanner />
           <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
             <Outlet />

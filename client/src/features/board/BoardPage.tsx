@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useProject } from "@/hooks/project/useProject";
+import { useMobileViewport } from "@/hooks/useMobileViewport";
 import { useUiStore } from "@/stores/ui.store";
 import { QuickTaskModal } from "@/features/dashboard/QuickTaskModal";
 import type { Card } from "@/types";
@@ -32,6 +33,8 @@ export const boardThemes: Record<string, string> = {
 export const BoardPage: React.FC = () => {
   useUiLocale();
   const { projectId } = useParams<{ projectId: string }>();
+  const isMobile = useMobileViewport("(max-width: 1023px)");
+  const [expandedCards, setExpandedCards] = useState(false);
   const [orderOpen, setOrderOpen] = useState(false);
   const [mirrorsOpen, setMirrorsOpen] = useState(false);
   const [addTo, setAddTo] = useState<string | null>(null);
@@ -67,25 +70,32 @@ export const BoardPage: React.FC = () => {
     );
   }
 
+  const newest = createdTask?.project_id === projectId ? createdTask : null;
+  const taskActions = newest ? { open: () => openCard(newest.id), dismiss: () => setCreatedTask(null) } : undefined;
+
   return (
     <div
-      className={`h-full flex flex-col p-2.5 sm:p-5 md:p-6 space-y-2.5 sm:space-y-4 overflow-hidden min-w-0 transition-colors duration-300 ${boardThemes[preferences.background || "petrol"] || boardThemes.petrol}`}
+      className={`flex h-full min-h-0 min-w-0 flex-col gap-1 overflow-hidden px-2 pt-[var(--safe-top)] lg:gap-4 lg:p-6 transition-colors duration-300 ${boardThemes[preferences.background || "petrol"] || boardThemes.petrol}`}
     >
-      <ViewTabs projectId={projectId} />
-      <BoardToolbar projectId={projectId} onAdd={() => setAddTo("")}
+      <div className="flex min-w-0 shrink-0 items-center gap-1 border-b border-border lg:contents">
+        <ViewTabs projectId={projectId} compact={isMobile} />
+        <BoardToolbar projectId={projectId} onAdd={() => setAddTo("")} mobile={isMobile} expandedCards={expandedCards}
+          onToggleCardDensity={() => setExpandedCards(expanded => !expanded)} latestTask={taskActions}
         onOrder={board.columns.length > 1 ? () => setOrderOpen(true) : undefined}
         onMirror={() => setMirrorsOpen(true)}
         mirrorShortcut={<MirroredTasks projectId={projectId} isOpen={mirrorsOpen} onOpen={() => setMirrorsOpen(true)} onClose={() => setMirrorsOpen(false)} />} />
+      </div>
       {addTo !== null && <QuickTaskModal boardContext={{ projectId, workspaceId: project?.workspace_id, columnId: addTo, templates: cards.filter(card => card.is_template), onCreated: setCreatedTask }}
         onClose={() => setAddTo(null)} />}
-      {createdTask && createdTask.project_id === projectId && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-3 py-1 text-sm">
+      {isMobile && newest && <span className="sr-only" role="status">{tr("Task added.")}</span>}
+      {!isMobile && newest && <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/25 bg-primary/5 px-3 py-1 text-sm">
         <span role="status">{tr("Task added.")}</span>
-        <Button type="button" variant="ghost" size="sm" onClick={() => openCard(createdTask.id)}>{tr("Open task")}</Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => openCard(newest.id)}>{tr("Open task")}</Button>
         <Button type="button" variant="ghost" size="sm" className="ms-auto" onClick={() => setCreatedTask(null)}>{tr("Dismiss")}</Button>
       </div>}
       {orderOpen && <ColumnOrderModal columns={board.columns} boardId={board.id} projectId={projectId} onClose={() => setOrderOpen(false)} />}
       {/* Kanban Board canvas */}
-      <KanbanBoard key={projectId} board={board} cards={cards} projectId={projectId} onAdd={setAddTo} createdTask={createdTask?.project_id === projectId ? createdTask : null} />
+      <KanbanBoard key={projectId} board={board} cards={cards} projectId={projectId} onAdd={setAddTo} createdTask={newest} compactCards={isMobile && !expandedCards} />
     </div>
   );
 };

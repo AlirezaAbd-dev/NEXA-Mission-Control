@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Link, NavLink, useParams, useNavigate, useLocation } from "react-router";
 import { Plus, Settings, LayoutDashboard, Inbox, NotebookPen, PanelLeftClose, MoreHorizontal, Star, FolderOpen, Download } from "lucide-react";
 import { MobileNavigation } from "./MobileNavigation";
+import { TopBar } from "./TopBar";
 import { useInstallApp } from "@/hooks/useInstallApp";
 import { NexaLogo } from "@/components/common/NexaLogo";
 import { DirectionalIcon } from "@/components/ui/DirectionalIcon";
@@ -22,7 +23,7 @@ import { Modal, Button, Input, Textarea, CustomSelect, Dropdown } from "@/compon
 const navStyle = ({ isActive }: { isActive: boolean }) =>
   "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-primary " +
   (isActive ? "bg-primary/10 text-primary font-semibold" : "text-foreground/75 hover:bg-muted hover:text-foreground");
-export const Sidebar = () => {
+export const Sidebar = ({ showBoardUtilities = false }: { showBoardUtilities?: boolean }) => {
   useUiLocale();
   const { projectId } = useParams<{ projectId?: string }>();
   const navigate = useNavigate();
@@ -172,7 +173,10 @@ export const Sidebar = () => {
       <>
         <MobileNavigation workspaceId={currentWorkspace?.id} projectsOpen={browseOpen} moreOpen={sidebarOpen}
           onProjects={browseProjects} onMore={() => useUiStore.getState().setSidebarOpen(true)} />
-        {sidebarOpen && <NativeBottomSheet open onClose={closeSidebar} title={tr("More")} contentClassName="!p-0 flex flex-col h-[75dvh]">{navigation}</NativeBottomSheet>}
+        {sidebarOpen && <NativeBottomSheet open onClose={closeSidebar} title={tr("More")} contentClassName="!p-0 flex flex-col h-[75dvh]">
+          {showBoardUtilities && <TopBar onSearch={closeSidebar} />}
+          {navigation}
+        </NativeBottomSheet>}
       </>
     ) : (
       <aside data-nexa-sidebar="" aria-label={tr("Main navigation")} className="fixed inset-y-0 start-0 z-40 hidden min-h-0 flex-col overflow-hidden text-foreground lg:flex">

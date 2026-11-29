@@ -25,13 +25,14 @@ import type { Card } from "@/types";
 interface CardItemProps {
   card: Card;
   preview?: boolean;
+  compact?: boolean;
   boardDragging?: boolean;
   laneId?: string;
   highlighted?: boolean;
   onMove?: () => void;
 }
 
-export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, boardDragging = false, laneId, highlighted, onMove }) => {
+export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, compact = false, boardDragging = false, laneId, highlighted, onMove }) => {
   useUiLocale();
   const titleId = useId();
   const now = useNow();
@@ -63,8 +64,10 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, board
     opacity: isDragging ? 0.35 : 1,
   };
 
-  const hasMetadata = card.priority !== "no_priority" || card.story_points != null || card.due_date ||
-    card.checklist_total > 0 || card.comments_count > 0 || (card.votes_count ?? 0) > 0 || card.is_watched || card.assignees.length > 0;
+  const hasMetadata = card.priority !== "no_priority" || card.due_date || (!compact && (
+    card.story_points != null || card.checklist_total > 0 || card.comments_count > 0 ||
+    (card.votes_count ?? 0) > 0 || card.is_watched || card.assignees.length > 0
+  ));
   const stale = now - new Date(card.updated_at).getTime() > 14 * 86400000;
   const hasCoverColor = card.cover_url && card.cover_url.startsWith("#");
   const hasCoverImage = card.cover_url && !card.cover_url.startsWith("#");
@@ -82,14 +85,14 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, board
         onClick={() => openCardModal(card.id)}
         className="absolute inset-0 z-10 h-full w-full cursor-grab p-0 hover:bg-transparent! active:cursor-grabbing active:scale-none" />}
       {/* Trello Card Cover */}
-      {hasCoverColor && (
+      {!compact && hasCoverColor && (
         <div
           className="h-8 w-full border-b border-black/10 transition-transform group-hover:brightness-105"
           style={{ backgroundColor: card.cover_url! }}
         />
       )}
 
-      {hasCoverImage && (
+      {!compact && hasCoverImage && (
         <div className="h-28 w-full overflow-hidden border-b border-[var(--nexa-divider)] bg-[var(--nexa-surface-l2)]">
           <img
             src={card.cover_url!}
@@ -100,9 +103,9 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, board
         </div>
       )}
 
-      <div className="p-3 space-y-2">
+      <div className={compact ? "px-2 py-1.5" : "space-y-2 p-3"}>
         {/* Labels & Template Indicator */}
-        {(card.is_template || card.labels.length > 0) && <div className="flex flex-wrap items-center gap-1">
+        {!compact && (card.is_template || card.labels.length > 0) && <div className="flex flex-wrap items-center gap-1">
           {card.is_template && (
             <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[var(--nexa-brand-surface)] text-primary flex items-center gap-1">
               <FileText className="w-2.5 h-2.5" />{tr("Template")}</span>
@@ -114,12 +117,12 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, board
             ))}
         </div>}
 
-        {stale && (
+        {!compact && stale && (
           <span className="text-[11px] text-warning">{tr("No updates for 14+ days")}</span>
         )}
         {/* Title */}
-        <div className="flex items-start gap-1">
-          <h4 id={titleId} dir="auto" className="min-w-0 flex-1 wrap-anywhere px-1 py-1 text-start text-sm font-semibold leading-relaxed">
+        <div className={`flex gap-1 ${compact ? "items-center" : "items-start"}`}>
+          <h4 id={titleId} dir="auto" className={`min-w-0 flex-1 wrap-anywhere px-1 text-start text-sm font-semibold ${compact ? "line-clamp-2 leading-relaxed" : "py-1 leading-relaxed"}`}>
             {card.title}
           </h4>
           {!preview && <div className="relative z-20 flex shrink-0 items-center">
@@ -133,12 +136,12 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, board
         </div>
 
         {/* Meta badges & assignees */}
-        {hasMetadata && <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+        {hasMetadata && <div className={`flex flex-wrap items-center justify-between gap-2 ${compact ? "px-1" : "pt-1"}`}>
           <div className="flex items-center gap-1.5 text-muted-foreground text-xs flex-wrap">
             {card.priority !== "no_priority" && <PriorityBadge priority={card.priority} />}
 
             {/* Story Points */}
-            {card.story_points !== undefined && card.story_points !== null && (
+            {!compact && card.story_points !== undefined && card.story_points !== null && (
               <span className="flex items-center gap-0.5 text-[11px] px-1.5 py-0.5 rounded-md bg-[var(--nexa-brand-surface)] text-primary font-bold">
                 <Hash className="w-3 h-3" />
                 {formatNumber(card.story_points)}
@@ -155,28 +158,28 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, board
               />
             )}
 
-            {card.checklist_total > 0 && (
+            {!compact && card.checklist_total > 0 && (
               <span className="flex items-center gap-1 text-[11px] px-1.5 py-0.5 rounded bg-[var(--nexa-surface-l2)] text-muted-foreground">
                 <CheckSquare className="w-3 h-3 text-primary" />
                 {formatNumber(card.checklist_completed)}/{formatNumber(card.checklist_total)}
               </span>
             )}
 
-            {card.comments_count > 0 && (
+            {!compact && card.comments_count > 0 && (
               <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
                 <MessageSquare className="w-3 h-3" />
                 {formatNumber(card.comments_count)}
               </span>
             )}
 
-            {(card.votes_count ?? 0) > 0 && (
+            {!compact && (card.votes_count ?? 0) > 0 && (
               <span className="flex items-center gap-1 text-[11px] text-warning font-medium">
                 <ThumbsUp className="w-3 h-3 fill-current" />
                 {formatNumber(card.votes_count ?? 0)}
               </span>
             )}
 
-            {card.is_watched && (
+            {!compact && card.is_watched && (
               <span
                 title={tr("You are watching this card")}
                 className="text-primary"
@@ -187,7 +190,7 @@ export const CardItem: React.FC<CardItemProps> = ({ card, preview = false, board
           </div>
 
           {/* Assignees */}
-          {card.assignees && card.assignees.length > 0 && (
+          {!compact && card.assignees && card.assignees.length > 0 && (
             <div className="flex flex-wrap items-center gap-0.5">
               {card.assignees.map((assignee) => (
                 <UserAvatar

@@ -41,12 +41,13 @@ interface KanbanBoardProps {
   projectId: string;
   onAdd: (columnId: string) => void;
   createdTask: Card | null;
+  compactCards: boolean;
 }
 
 export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   board,
   cards,
-  projectId, onAdd, createdTask,
+  projectId, onAdd, createdTask, compactCards,
 }) => {
   useUiLocale();
   const moveFormId = useId();
@@ -267,6 +268,21 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               })),
             ]
           : [{ id: "all", name: tr("All tasks"), cards: filteredCards }];
+  const columnPicker = (
+    <CustomSelect ariaLabel={tr("Board column")} value={mobileColumn?.id}
+      options={columns.map(column => {
+        const count = columnCounts.get(column.id) || 0;
+        const wip = column.wip_limit ? " " + tr("· {value0}/{value1} WIP", { value0: count, value1: column.wip_limit }) : "";
+        return { value: column.id, label: `${column.name} · ${formatNumber(filteredCounts.get(column.id) || 0)}${wip}` };
+      })}
+      onChange={setSelectedColumn} disabled={!columns.length} />
+  );
+  const columnNavigation = [
+    ...(mobileColumnIndex > 0 ? [{ id: "previous", label: tr("Previous column"), onClick: () => stepColumn(-1) }] : []),
+    ...(mobileColumnIndex >= 0 && mobileColumnIndex < columns.length - 1 ? [{ id: "next", label: tr("Next column"), onClick: () => stepColumn(1) }] : []),
+    { id: "new-column", label: tr("Add another list"), onClick: () => setIsAddingColumn(true) },
+  ];
+
   return (
     <DndContext
       accessibility={{
@@ -301,16 +317,12 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
             {notice}
           </p>
         )}
-        {isMobile && <div role="group" aria-label={tr("Board columns")} className="mb-2 flex shrink-0 items-center gap-1 rounded-2xl bg-card p-1">
+        {isMobile && (grouping !== "none" || !mobileColumn) && <div role="group" aria-label={tr("Board columns")} className="mb-2 flex shrink-0 items-center gap-1 rounded-xl bg-card p-1">
           <Button type="button" variant="ghost" size="icon" aria-label={tr("Previous column")}
             disabled={mobileColumnIndex <= 0} onClick={() => stepColumn(-1)}>
             <DirectionalIcon icon={ChevronLeft} aria-hidden="true" />
           </Button>
-          <div className="min-w-0 flex-1">
-            <CustomSelect ariaLabel={tr("Board column")} value={mobileColumn?.id}
-              options={columns.map(column => ({ value: column.id, label: `${column.name} · ${formatNumber(filteredCounts.get(column.id) || 0)}` }))}
-              onChange={setSelectedColumn} disabled={!columns.length} />
-          </div>
+          <div className="min-w-0 flex-1">{columnPicker}</div>
           <Button type="button" variant="ghost" size="icon" aria-label={tr("Next column")}
             disabled={mobileColumnIndex < 0 || mobileColumnIndex === columns.length - 1} onClick={() => stepColumn(1)}>
             <DirectionalIcon icon={ChevronRight} aria-hidden="true" />
@@ -371,7 +383,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   const step = (dx < 0 ? 1 : -1) * (getLocale() === "fa" ? -1 : 1);
                   stepColumn(step);
                 }}
-                className={`flex gap-3 pb-2 max-lg:touch-pan-y lg:gap-4 lg:overflow-x-auto ${
+                className={`flex gap-3 max-lg:touch-pan-y lg:gap-4 lg:pb-2 lg:overflow-x-auto ${
                   grouping === "none"
                     ? "flex-1 min-h-0 h-full items-stretch"
                     : "items-start min-h-[140px]"
@@ -390,6 +402,9 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                       cards={colCards}
                       projectId={projectId}
                       totalCount={columnCounts.get(column.id) || 0}
+                      picker={isMobile && grouping === "none" ? columnPicker : undefined}
+                      navigationItems={isMobile && grouping === "none" ? columnNavigation : undefined}
+                      compactCards={compactCards}
                       highlightedTaskId={createdTask?.id}
                       onAdd={() => onAdd(column.id)}
                       onMoveTask={columns.length > 1 ? card => { setDestination(""); setMoveError(""); setMoving(card); } : undefined}
@@ -439,7 +454,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         </form>
       </Modal>}
       <DragOverlay dropAnimation={null}>
-        {activeCard ? <CardItem card={activeCard} preview /> : null}
+        {activeCard ? <CardItem card={activeCard} preview compact={compactCards} /> : null}
       </DragOverlay>
     </DndContext>
   );

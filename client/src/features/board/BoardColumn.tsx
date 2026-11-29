@@ -13,7 +13,7 @@ import { ColumnRenameModal } from "./ColumnRenameModal";
 import { CardItem } from "./CardItem";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
-import { Dropdown } from "@/components/ui/Dropdown";
+import { Dropdown, type DropdownItem } from "@/components/ui/Dropdown";
 import { Modal } from "@/components/ui/Modal";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useUpdateColumn } from "@/hooks/board/useUpdateColumn";
@@ -32,6 +32,9 @@ interface BoardColumnProps {
   highlightedTaskId?: string;
   onAdd: () => void;
   onMoveTask?: (task: Card) => void;
+  picker?: React.ReactNode;
+  navigationItems?: DropdownItem[];
+  compactCards?: boolean;
 }
 
 export const BoardColumn: React.FC<BoardColumnProps> = ({
@@ -40,7 +43,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
   projectId,
   laneId,
   draggingCardId,
-  dropTarget, totalCount, highlightedTaskId, onAdd, onMoveTask,
+  dropTarget, totalCount, highlightedTaskId, onAdd, onMoveTask, picker, navigationItems = [], compactCards,
 }) => {
   useUiLocale();
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -108,8 +111,11 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
         }`}
       >
         {/* Column Header */}
-        <div className="px-3 py-1.5 flex items-center justify-between gap-2 border-b border-[var(--nexa-divider)]">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className={`flex shrink-0 items-center justify-between gap-1 border-b border-border ${picker ? "px-1 py-0.5" : "px-3 py-1.5"}`}>
+          {picker ? <div className="min-w-0 flex-1">
+            <h3 dir="auto" className="sr-only">{column.name}</h3>
+            {picker}
+          </div> : <div className="flex items-center gap-2 min-w-0">
             <h3 dir="auto" className="font-semibold text-sm text-foreground truncate">
               {column.name}
             </h3>
@@ -120,13 +126,13 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
                 : ""}
               {exceeded ? tr("· Exceeded") : ""}
             </span>
-          </div>
+          </div>}
 
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center">
             <Button
               size="icon"
-              variant="ghost"
-              className="size-11 shrink-0 text-muted-foreground hover:text-foreground lg:size-8"
+              variant={picker ? "primary" : "ghost"}
+              className={`size-11 shrink-0 lg:size-8 ${picker ? "" : "text-muted-foreground hover:text-foreground"}`}
               onClick={onAdd}
               aria-label={tr("Add task to {column}", { column: column.name })}
               title={tr("Add task to {column}", { column: column.name })}
@@ -140,7 +146,8 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
                 <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
               }
               items={[
-                { id: "sort", label: tr("Sort tasks"), onClick: () => setSortOpen(true) },
+                ...navigationItems,
+                { id: "sort", label: picker && sort !== "position" ? `${tr("Sort tasks")} · ${sortOptions.find(option => option.value === sort)?.label}` : tr("Sort tasks"), onClick: () => setSortOpen(true) },
                 { id: "collapse", label: collapsed ? tr("Expand column") : tr("Collapse column"), onClick: () => setCollapsed(value => !value) },
                 {id:"rename",label:tr("Rename column"),onClick:()=>setRenameOpen(true)},
                 {
@@ -160,11 +167,11 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
           </div>
         </div>
 
-        {sort !== "position" && !collapsed && <Button type="button" variant="ghost" size="sm" className="self-start mx-2" onClick={() => setSortOpen(true)}>
+        {sort !== "position" && !collapsed && !picker && <Button type="button" variant="ghost" size="sm" className="self-start mx-2" onClick={() => setSortOpen(true)}>
           <ArrowDownWideNarrow size={14} aria-hidden="true" />{sortOptions.find(option => option.value === sort)?.label}
         </Button>}
         {collapsed ? <Button type="button" variant="ghost" size="sm" className="m-2" onClick={() => setCollapsed(false)}>{tr("Expand column")}</Button> : (
-        <div className="flex-1 min-h-0 space-y-2 overflow-y-auto overscroll-y-contain p-2" aria-label={column.name}>
+        <div className={`flex-1 min-h-0 overflow-y-auto overscroll-y-contain ${compactCards ? "space-y-1 p-1" : "space-y-2 p-2"}`} data-column-tasks="" aria-label={column.name}>
           {!cards.length && <p className="px-2 py-4 text-sm text-foreground/75">{tr("No tasks in this column.")}</p>}
           <SortableContext
             items={cardIds}
@@ -173,7 +180,7 @@ export const BoardColumn: React.FC<BoardColumnProps> = ({
             {sortedCards.map((card) => (
               <React.Fragment key={card.id}>
                 {dropTarget?.beforeId === card.id && <CardDropPlaceholder />}
-                <CardItem card={card} laneId={laneId} boardDragging={!!draggingCardId} highlighted={highlightedTaskId === card.id} onMove={onMoveTask ? () => onMoveTask(card) : undefined} />
+                <CardItem card={card} compact={compactCards} laneId={laneId} boardDragging={!!draggingCardId} highlighted={highlightedTaskId === card.id} onMove={onMoveTask ? () => onMoveTask(card) : undefined} />
               </React.Fragment>
             ))}
             {dropTarget && !dropTarget.beforeId && <CardDropPlaceholder />}

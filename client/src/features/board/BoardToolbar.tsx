@@ -29,6 +29,10 @@ interface BoardToolbarProps {
   onOrder?: () => void;
   onMirror: () => void;
   mirrorShortcut?: ReactNode;
+  mobile: boolean;
+  expandedCards: boolean;
+  onToggleCardDensity: () => void;
+  latestTask?: { open: () => void; dismiss: () => void };
 }
 
 const themeOptions = [
@@ -43,7 +47,7 @@ const themeOptions = [
   { value: "neutral", get label() { return tr("Neutral Minimal"); }, color: "#090b0d" },
 ];
 
-export const BoardToolbar: React.FC<BoardToolbarProps> = ({ projectId, onAdd, onOrder, onMirror, mirrorShortcut }) => {
+export const BoardToolbar: React.FC<BoardToolbarProps> = ({ projectId, onAdd, onOrder, onMirror, mirrorShortcut, mobile, expandedCards, onToggleCardDensity, latestTask }) => {
   useUiLocale();
   const { data: cards = [] } = useCards({ project_id: projectId });
   const { data: pref = {} } = usePreferences(projectId);
@@ -118,29 +122,48 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({ projectId, onAdd, on
     selectedAssignee && { label: assignees.find(item => item.user_id === selectedAssignee)?.display_name || tr("Assignee"), remove: () => setAssignee(null) },
     selectedLabel && { label: labels.find(item => item.id === selectedLabel)?.name || tr("Label"), remove: () => setLabel(null) },
   ].filter(item => !!item);
+  const activeFilters = filterCount + Number(Boolean(searchQuery.trim()));
+  const openSavedViews = () => { setSaveViewError(""); setSavedViewsOpen(true); };
   return (
-    <div className="min-w-0 shrink-0 space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-0 basis-full sm:min-w-40 sm:flex-1"><Input icon={Search} className="w-full min-h-11"
-          aria-label={tr("Search tasks...")} placeholder={tr("Search tasks...")} value={searchQuery}
-          onChange={event => setSearchQuery(event.target.value)} /></div>
-        <Button type="button" variant={filterCount ? "secondary" : "outline"} size="sm" onClick={() => setFilterModalOpen(true)}>
-          <Filter size={15} aria-hidden="true" />{tr("Filters")}{filterCount ? ` (${formatNumber(filterCount)})` : ""}
-        </Button>
-        <Button type="button" variant="outline" size="sm" aria-label={tr("Saved views")} title={tr("Saved views")} onClick={() => { setSaveViewError(""); setSavedViewsOpen(true); }}>
-          <Bookmark size={15} aria-hidden="true" /><span className="hidden min-[380px]:inline">{tr("Saved views")}</span>
-        </Button>
-        {mirrorShortcut}
+    <div className={mobile ? "shrink-0" : "min-w-0 shrink-0 space-y-2"}>
+      <div className={mobile ? "flex items-center gap-0.5" : "flex flex-wrap items-center gap-2"}>
+        {mobile ? (
+          <Button type="button" variant="ghost" size="icon" className="relative" onClick={() => setFilterModalOpen(true)}
+            aria-label={tr("Search and filter tasks") + (activeFilters ? ` (${formatNumber(activeFilters)})` : "")}>
+            <Search size={18} aria-hidden="true" />
+            {activeFilters > 0 && <span aria-hidden="true" className="absolute end-0.5 top-0.5 rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground">{formatNumber(activeFilters)}</span>}
+          </Button>
+        ) : <>
+          <div className="min-w-0 basis-full sm:min-w-40 sm:flex-1"><Input icon={Search} className="w-full min-h-11"
+            aria-label={tr("Search tasks...")} placeholder={tr("Search tasks...")} value={searchQuery}
+            onChange={event => setSearchQuery(event.target.value)} /></div>
+          <Button type="button" variant={filterCount ? "secondary" : "outline"} size="sm" onClick={() => setFilterModalOpen(true)}>
+            <Filter size={15} aria-hidden="true" />{tr("Filters")}{filterCount ? ` (${formatNumber(filterCount)})` : ""}
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={openSavedViews}>
+            <Bookmark size={15} aria-hidden="true" />{tr("Saved views")}
+          </Button>
+        </>}
+        <div className={mobile ? "hidden" : "contents"}>{mirrorShortcut}</div>
         <Dropdown ariaLabel={tr("Board actions")} trigger={<MoreHorizontal size={18} aria-hidden="true" />} items={[
+          ...(mobile ? [
+            { id: "add", label: tr("Add task"), icon: <Plus size={15} />, onClick: onAdd },
+            { id: "saved", label: tr("Saved views"), icon: <Bookmark size={15} />, onClick: openSavedViews },
+            { id: "density", label: expandedCards ? tr("Compact cards") : tr("Expanded cards"), onClick: onToggleCardDensity },
+            ...(latestTask ? [
+              { id: "open-created", label: tr("Open task"), onClick: latestTask.open },
+              { id: "dismiss-created", label: tr("Dismiss"), onClick: latestTask.dismiss },
+            ] : []),
+          ] : []),
           { id: "display", label: tr("Board View & Swimlanes"), icon: <SlidersHorizontal size={15} />, onClick: () => setViewModalOpen(true) },
           { id: "mirror", label: tr("Mirrored tasks"), onClick: onMirror },
           ...(onOrder ? [{ id: "order", label: tr("Reorder columns"), onClick: onOrder }] : []),
           { id: "star", label: pref.starred ? tr("Unstar board") : tr("Star board"), icon: <Star size={15} />, onClick: () => save.mutate({ ...pref, starred: !pref.starred }) },
           { id: "archive", label: tr("Archive"), icon: <Archive size={15} />, onClick: () => setArchiveModalOpen(true) },
         ]} />
-        <Button type="button" size="sm" className="ms-auto" onClick={onAdd}><Plus size={15} aria-hidden="true" />{tr("Add task")}</Button>
+        {!mobile && <Button type="button" size="sm" className="ms-auto" onClick={onAdd}><Plus size={15} aria-hidden="true" />{tr("Add task")}</Button>}
       </div>
-      {!!filterChips.length && <div className="flex flex-wrap gap-1.5">
+      {!mobile && !!filterChips.length && <div className="flex flex-wrap gap-1.5">
         {filterChips.map((item, index) => <Button key={index} type="button" variant="secondary" size="sm" className="max-w-full"
           aria-label={tr("Remove filter: {value0}", { value0: item.label })} onClick={item.remove}>
           <span className="truncate" dir="auto">{item.label}</span><X size={13} aria-hidden="true" />
@@ -173,10 +196,12 @@ export const BoardToolbar: React.FC<BoardToolbarProps> = ({ projectId, onAdd, on
       <Modal
         isOpen={filterModalOpen}
         onClose={() => setFilterModalOpen(false)}
-        title={tr("Filter Cards")}
+        title={tr(mobile ? "Search and filter tasks" : "Filter Cards")}
         size="sm"
       >
         <div className="p-4 space-y-4">
+          {mobile && <Input label={tr("Search tasks...")} icon={Search} value={searchQuery}
+            onChange={event => setSearchQuery(event.target.value)} />}
           {/* Priority Filter */}
           <div className="space-y-2">
             <span className="text-xs font-semibold text-foreground block">{tr("Priority")}</span>

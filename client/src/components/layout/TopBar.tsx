@@ -11,7 +11,7 @@ import { Dropdown, Avatar } from "@/components/ui";
 import { useMobileViewport } from "@/hooks/useMobileViewport";
 import { useNavigate } from "react-router";
 
-export const TopBar = () => {
+export const TopBar = ({ hideOnMobile = false, onSearch }: { hideOnMobile?: boolean; onSearch?: () => void }) => {
   useUiLocale();
   const cache = useQueryClient();
   const isMobile = useMobileViewport("(max-width: 1023px)");
@@ -33,7 +33,7 @@ export const TopBar = () => {
   return (
     <header
       data-nexa-header-controls=""
-      className="min-h-[calc(3.5rem+var(--safe-top))] pt-[var(--safe-top)] lg:h-16 lg:min-h-16 lg:pt-0 bg-card lg:bg-[var(--nexa-surface-l0)]/85 lg:backdrop-blur-md border-b border-[var(--nexa-divider)] flex items-center justify-between px-3 sm:px-5 z-20 shrink-0"
+      className={`${hideOnMobile ? "hidden lg:flex" : "flex"} min-h-[calc(3.5rem+var(--safe-top))] pt-[var(--safe-top)] lg:h-16 lg:min-h-16 lg:pt-0 bg-card lg:bg-[var(--nexa-surface-l0)]/85 lg:backdrop-blur-md border-b border-[var(--nexa-divider)] items-center justify-between px-3 sm:px-5 z-20 shrink-0`}
     >
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
         <div className="flex shrink-0 items-center gap-2 lg:hidden">
@@ -44,7 +44,7 @@ export const TopBar = () => {
         {/* Global search trigger */}
         <button
           type="button"
-          onClick={() => setCommandPaletteOpen(true)}
+          onClick={() => { onSearch?.(); setCommandPaletteOpen(true); }}
           className="flex items-center gap-2 px-3 rounded-xl nexa-tonal-action text-muted-foreground hover:text-foreground text-xs w-9 sm:w-56 md:w-64 justify-center sm:justify-start transition-colors shrink-0 sm:shrink cursor-pointer"
           title={tr("Search tasks (⌘K)")}
         >
