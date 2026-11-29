@@ -95,7 +95,6 @@ export const fa: Record<string, string> = {
   "Unassigned": "بدون مسئول",
   "Title": "عنوان",
   "Unable to load task details.": "بارگیری جزئیات کار ممکن نشد.",
-  "Add description": "افزودن توضیحات",
   "Brand color": "رنگ برند",
   "Formatting tools": "ابزارهای قالب‌بندی",
   "Description": "توضیحات",

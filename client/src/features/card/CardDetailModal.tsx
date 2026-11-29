@@ -41,7 +41,7 @@ export const CardDetailModal: React.FC = () => {
       isOpen
       onClose={closeCardModal}
       size="full"
-      className="max-w-[1320px] h-[min(860px,calc(100dvh-3rem))] md:bg-card"
+      className="w-[96vw] max-w-[1720px] h-[94vh] max-h-[96vh] md:bg-card md:backdrop-blur-none"
       hideHeaderClose={!!card}
       header={card ? <CardHeader key={card.id} card={card} onClose={closeCardModal} /> : undefined}
       contentClassName="!p-0 flex flex-col !overflow-hidden"

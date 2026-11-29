@@ -2,10 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { cardApi } from "@/lib/api/card.api";
 import { QUERY_KEYS } from "@/constants/queryKeys";
 
-export const useUpdateCard = (projectId: string) => {
+export const useUpdateCard = (projectId: string, scopeId?: string) => {
   const queryClient = useQueryClient();
 
   return useMutation({
+    scope: scopeId ? { id: scopeId } : undefined,
     mutationFn: (data: {
       id: string;
       title?: string;

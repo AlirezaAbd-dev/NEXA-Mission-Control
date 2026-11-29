@@ -1,45 +1,32 @@
 import { tr, useUiLocale } from "@/i18n";
 import { formatDescriptionHtml } from "@/lib/formatDescription";
 import React, { useState } from "react";
-import { AlignLeft, Check, X, Edit3 } from "lucide-react";
+import { AlignLeft, Check, Edit3 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
-import { useUpdateCard } from "@/hooks/card/useUpdateCard";
+import { useCardDescriptionDraft } from "@/hooks/card/useCardDescriptionDraft";
 import { useUploadAttachment } from "@/hooks/enterprise/useUploadAttachment";
+import { useAuthStore } from "@/stores/auth.store";
 import type { Card } from "@/types";
 
 interface CardDescriptionProps {
   card: Card;
 }
 
-export const CardDescription: React.FC<CardDescriptionProps> = ({ card }) => {
+export function CardDescription({ card }: CardDescriptionProps) {
+  const userId = useAuthStore(state => state.user?.id);
+  return <CardDescriptionEditor key={userId} card={card} userId={userId} />;
+}
+
+function CardDescriptionEditor({ card, userId }: CardDescriptionProps & { userId?: string }) {
   useUiLocale();
   const hasDescription = Boolean(card.description && card.description.trim());
-  const [isEditing, setIsEditing] = useState(false);
-  const [description, setDescription] = useState(card.description || "");
-  const updateCard = useUpdateCard(card.project_id);
+  const autosave = useCardDescriptionDraft(card, userId);
+  const [editing, setEditing] = useState(!hasDescription || autosave.draft !== null);
+  const isEditing = !hasDescription || editing;
   const uploadAttachment = useUploadAttachment(card.project_id, card.id);
 
-  const formattedHtml = formatDescriptionHtml(card.description || "");
-
-  const handleSave = () => {
-    updateCard.mutate(
-      {
-        id: card.id,
-        description: description.trim(),
-      },
-      {
-        onSuccess: () => {
-          setIsEditing(false);
-        },
-      },
-    );
-  };
-
-  const handleCancel = () => {
-    setDescription(card.description || "");
-    setIsEditing(false);
-  };
+  const formattedHtml = formatDescriptionHtml(autosave.draft ?? card.description ?? "");
 
   const handleImageUpload = async (file: File): Promise<string> => {
     const attachment = await uploadAttachment.mutateAsync(file);
@@ -53,14 +40,20 @@ export const CardDescription: React.FC<CardDescriptionProps> = ({ card }) => {
           <AlignLeft className="size-4 text-muted-foreground" aria-hidden="true" />
           <h3>{tr("Description")}</h3>
         </div>
-        {!isEditing && hasDescription && (
+        {isEditing ? (
+          <div className="flex items-center gap-1 text-xs font-normal text-muted-foreground">
+            <span role="status" className="inline-flex items-center gap-1">
+              {autosave.error ? tr("Not saved") : autosave.isPending ? tr("Saving…") : autosave.draft !== null ? tr("Unsaved changes") : (
+                <><Check size={13} aria-hidden="true" />{tr("Saved")}</>
+              )}
+            </span>
+            {!!autosave.error && <Button size="sm" variant="ghost" onClick={autosave.retry}>{tr("Retry save")}</Button>}
+          </div>
+        ) : (
           <Button
             size="sm"
             variant="ghost"
-            onClick={() => {
-              setDescription(card.description || "");
-              setIsEditing(true);
-            }}
+            onClick={() => setEditing(true)}
             className="h-7 text-xs text-muted-foreground hover:text-foreground"
           >
             <Edit3 className="w-3.5 h-3.5 me-1" />{tr("Edit")}</Button>
@@ -68,45 +61,19 @@ export const CardDescription: React.FC<CardDescriptionProps> = ({ card }) => {
       </div>
 
       {isEditing ? (
-        <div className="space-y-2">
-          <RichTextEditor
-            content={formatDescriptionHtml(description)}
-            onChange={(val) => setDescription(val)}
-            onImageUpload={handleImageUpload}
-            placeholder={tr("Add rich description, paste or drop images, checklists, code, tables...")}
-            minHeight="128px"
-          />
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              onClick={handleSave}
-              isLoading={updateCard.isPending}
-              className="font-semibold"
-            >
-              <Check className="w-4 h-4 me-1" />{tr("Save")}</Button>
-            <Button size="sm" variant="ghost" onClick={handleCancel}>
-              <X className="w-4 h-4 me-1" />{tr("Cancel")}</Button>
-          </div>
-        </div>
+        <RichTextEditor
+          content={formattedHtml}
+          onChange={autosave.change}
+          onImageUpload={handleImageUpload}
+          placeholder={tr("Add rich description, paste or drop images, checklists, code, tables...")}
+          minHeight="128px"
+        />
       ) : (
-        hasDescription ? (
-          <div
-            className="tiptap-content min-w-0 max-w-[45rem] overflow-x-auto text-sm leading-relaxed wrap-anywhere text-foreground"
-            dangerouslySetInnerHTML={{ __html: formattedHtml }}
-          />
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setDescription(card.description || "");
-              setIsEditing(true);
-            }}
-          >
-            <Edit3 className="size-4" aria-hidden="true" />{tr("Add description")}
-          </Button>
-        )
+        <div
+          className="tiptap-content min-w-0 max-w-[45rem] overflow-x-auto text-sm leading-relaxed wrap-anywhere text-foreground"
+          dangerouslySetInnerHTML={{ __html: formattedHtml }}
+        />
       )}
     </div>
   );
-};
+}

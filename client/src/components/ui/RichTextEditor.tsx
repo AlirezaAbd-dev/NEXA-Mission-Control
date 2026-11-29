@@ -230,7 +230,7 @@ export const RichTextEditor: React.FC<RichTextEditorProps> = ({
   useEffect(() => {
     if (editor && content !== editor.getHTML()) {
       if (!content && editor.isEmpty) return;
-      editor.commands.setContent(content || "");
+      editor.commands.setContent(content || "", { emitUpdate: false });
     }
   }, [content, editor]);
 
