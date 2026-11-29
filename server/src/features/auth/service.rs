@@ -5,6 +5,7 @@ use argon2::{
 use chrono::{Duration, Utc};
 use jsonwebtoken::{encode, EncodingKey, Header};
 use rand_core::OsRng;
+use tokio::sync::Semaphore;
 use uuid::Uuid;
 use validator::Validate;
 
@@ -12,7 +13,10 @@ use crate::{
     error::AppError,
     extractors::auth::Claims,
     features::auth::{
-        dto::{AuthResponse, LoginRequest, RegisterRequest, UpdateUserRequest, UserResponse},
+        dto::{
+            AuthResponse, ChangePasswordRequest, LoginRequest, RegisterRequest, UpdateUserRequest,
+            UserResponse,
+        },
         models::User,
         repository::AuthRepository,
     },
@@ -20,6 +24,8 @@ use crate::{
 };
 
 pub struct AuthService;
+
+static PASSWORD_CHANGE_SLOTS: Semaphore = Semaphore::const_new(2);
 
 impl AuthService {
     pub async fn register(
@@ -45,12 +51,7 @@ impl AuthService {
             return Err(AppError::Conflict("Username is already taken".to_string()));
         }
 
-        let salt = SaltString::generate(&mut OsRng);
-        let argon2 = Argon2::default();
-        let password_hash = argon2
-            .hash_password(req.password.as_bytes(), &salt)
-            .map_err(|e| AppError::Internal(format!("Failed to hash password: {}", e)))?
-            .to_string();
+        let password_hash = Self::hash_password(&req.password)?;
 
         let user_id = Uuid::now_v7().to_string();
         let now = Utc::now().to_rfc3339();
@@ -195,14 +196,11 @@ impl AuthService {
         }
         .ok_or_else(|| AppError::Unauthorized("Invalid username/email or password".to_string()))?;
 
-        let parsed_hash = PasswordHash::new(&user.password_hash)
-            .map_err(|e| AppError::Internal(format!("Invalid stored password hash: {}", e)))?;
-
-        Argon2::default()
-            .verify_password(req.password.as_bytes(), &parsed_hash)
-            .map_err(|_| {
-                AppError::Unauthorized("Invalid username/email or password".to_string())
-            })?;
+        if !Self::password_matches(&req.password, &user.password_hash)? {
+            return Err(AppError::Unauthorized(
+                "Invalid username/email or password".to_string(),
+            ));
+        }
 
         super::mfa_service::verify_login(state, &user.id, req.otp.as_deref()).await?;
         let token = Self::generate_token(&user, &state.config.jwt_secret)?;
@@ -211,6 +209,77 @@ impl AuthService {
             token,
             user: Self::to_user_response(&user),
         })
+    }
+
+    pub async fn change_password(
+        state: &AppState,
+        user_id: &str,
+        req: ChangePasswordRequest,
+    ) -> Result<(), AppError> {
+        if req.current_password.is_empty() {
+            return Err(AppError::Validation("Enter your current password.".into()));
+        }
+        req.validate()
+            .map_err(|_| AppError::Validation("New password must be 6–128 characters.".into()))?;
+        if req.new_password != req.confirm_password {
+            return Err(AppError::Validation("Passwords do not match.".into()));
+        }
+        if req.new_password == req.current_password {
+            return Err(AppError::Validation(
+                "Choose a password different from your current one.".into(),
+            ));
+        }
+
+        let slot = PASSWORD_CHANGE_SLOTS
+            .try_acquire()
+            .map_err(|_| AppError::TooManyRequests)?;
+        let user = AuthRepository::find_by_id(&state.pool, user_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("User not found".to_string()))?;
+        let current_hash = user.password_hash;
+        let (current_hash, new_hash) = tokio::task::spawn_blocking(move || {
+            let _slot = slot;
+            if !Self::password_matches(&req.current_password, &current_hash)? {
+                return Err(AppError::Validation(
+                    "Current password is incorrect.".into(),
+                ));
+            }
+            Ok((current_hash, Self::hash_password(&req.new_password)?))
+        })
+        .await
+        .map_err(|e| AppError::Internal(format!("Password change worker failed: {e}")))??;
+
+        let now = Utc::now().to_rfc3339();
+        let replaced = AuthRepository::replace_password_hash(
+            &state.pool,
+            user_id,
+            &current_hash,
+            &new_hash,
+            &now,
+        )
+        .await?;
+        if !replaced {
+            return Err(AppError::Conflict(
+                "Your password changed. Re-enter your current password and try again.".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    fn hash_password(password: &str) -> Result<String, AppError> {
+        let salt = SaltString::generate(&mut OsRng);
+        Argon2::default()
+            .hash_password(password.as_bytes(), &salt)
+            .map(|hash| hash.to_string())
+            .map_err(|e| AppError::Internal(format!("Failed to hash password: {e}")))
+    }
+
+    fn password_matches(password: &str, stored_hash: &str) -> Result<bool, AppError> {
+        let parsed_hash = PasswordHash::new(stored_hash)
+            .map_err(|e| AppError::Internal(format!("Invalid stored password hash: {e}")))?;
+        Ok(Argon2::default()
+            .verify_password(password.as_bytes(), &parsed_hash)
+            .is_ok())
     }
 
     pub async fn get_me(state: &AppState, user_id: &str) -> Result<UserResponse, AppError> {

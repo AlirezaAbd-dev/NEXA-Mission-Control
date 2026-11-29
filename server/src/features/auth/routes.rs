@@ -19,4 +19,5 @@ pub fn router() -> Router<AppState> {
                 .layer(DefaultBodyLimit::max(3 * 1024 * 1024)),
         )
         .route("/me", get(handler::me).put(handler::update_me))
+        .route("/me/password", post(handler::change_password))
 }

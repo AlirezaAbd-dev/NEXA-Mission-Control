@@ -15,6 +15,12 @@ export interface LoginDTO {
   password: string;
 }
 
+export interface ChangePasswordDTO {
+  current_password: string;
+  new_password: string;
+  confirm_password: string;
+}
+
 export interface AuthResponse {
   token: string;
   user: User;
@@ -45,5 +51,9 @@ export const authApi = {
   updateMe: async (data: { display_name?: string; avatar_url?: string }): Promise<User> => {
     const res = await apiClient.put<User>('/auth/me', data);
     return res.data;
+  },
+
+  changePassword: async (data: ChangePasswordDTO): Promise<void> => {
+    await apiClient.post('/auth/me/password', data);
   },
 };

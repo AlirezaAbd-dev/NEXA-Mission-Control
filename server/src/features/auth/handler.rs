@@ -1,16 +1,16 @@
-use axum::{
-    extract::State,
-    Json,
-};
 use crate::{
     error::AppError,
     extractors::auth::AuthUser,
     features::auth::{
-        dto::{AuthResponse, LoginRequest, RegisterRequest, UpdateUserRequest, UserResponse},
+        dto::{
+            AuthResponse, ChangePasswordRequest, LoginRequest, RegisterRequest, UpdateUserRequest,
+            UserResponse,
+        },
         service::AuthService,
     },
     state::AppState,
 };
+use axum::{extract::State, http::StatusCode, Json};
 
 pub async fn register(
     State(state): State<AppState>,
@@ -43,4 +43,13 @@ pub async fn update_me(
 ) -> Result<Json<UserResponse>, AppError> {
     let updated = AuthService::update_me(&state, &auth.id, payload).await?;
     Ok(Json(updated))
+}
+
+pub async fn change_password(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Json(payload): Json<ChangePasswordRequest>,
+) -> Result<StatusCode, AppError> {
+    AuthService::change_password(&state, &auth.id, payload).await?;
+    Ok(StatusCode::NO_CONTENT)
 }

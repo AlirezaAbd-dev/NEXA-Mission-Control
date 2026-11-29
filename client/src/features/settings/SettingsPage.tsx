@@ -24,6 +24,7 @@ import { CustomSelect } from "@/components/ui/CustomSelect";
 import { UserAvatar } from "@/components/common/UserAvatar";
 import { ConfirmModal } from "@/components/common/ConfirmModal";
 import { AuthenticatorSettings } from "./AuthenticatorSettings";
+import { PasswordSettings } from "./PasswordSettings";
 import { DesktopNotificationSettings } from "./DesktopNotificationSettings";
 import { ThemePicker } from "./ThemePicker";
 import { PersonalTokens } from "@/features/enterprise/PersonalTokens";
@@ -785,6 +786,7 @@ export const SettingsPage: React.FC = () => {
       {/* TAB 4: SECURITY & ACCESS */}
       {activeTab === "security" && (
         <div className="space-y-6">
+          <PasswordSettings />
           <PersonalTokens />
           <AuthenticatorSettings />
         </div>

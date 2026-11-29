@@ -24,6 +24,14 @@ pub struct LoginRequest {
     pub password: String,
 }
 
+#[derive(Deserialize, Validate)]
+pub struct ChangePasswordRequest {
+    pub current_password: String,
+    #[validate(length(min = 6, max = 128))]
+    pub new_password: String,
+    pub confirm_password: String,
+}
+
 #[derive(Debug, Serialize, Clone)]
 pub struct UserResponse {
     pub id: String,

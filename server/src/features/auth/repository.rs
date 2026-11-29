@@ -70,6 +70,25 @@ impl AuthRepository {
         Ok(user)
     }
 
+    pub async fn replace_password_hash(
+        pool: &SqlitePool,
+        user_id: &str,
+        current_hash: &str,
+        new_hash: &str,
+        now: &str,
+    ) -> Result<bool, AppError> {
+        let updated = sqlx::query(
+            "UPDATE users SET password_hash = ?1, updated_at = ?2 WHERE id = ?3 AND password_hash = ?4",
+        )
+        .bind(new_hash)
+        .bind(now)
+        .bind(user_id)
+        .bind(current_hash)
+        .execute(pool)
+        .await?;
+        Ok(updated.rows_affected() == 1)
+    }
+
     pub async fn update_user(
         pool: &SqlitePool,
         id: &str,
