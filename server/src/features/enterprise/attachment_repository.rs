@@ -5,6 +5,20 @@ use sqlx::SqlitePool;
 pub async fn list(pool: &SqlitePool, card: &str) -> Result<Vec<Attachment>, AppError> {
     Ok(sqlx::query_as("SELECT id,card_id,filename,file_path,file_size,mime_type,created_at FROM attachments WHERE card_id=? ORDER BY created_at DESC").bind(card).fetch_all(pool).await?)
 }
+pub async fn find(
+    pool: &SqlitePool,
+    card: &str,
+    id: &str,
+) -> Result<Option<Attachment>, AppError> {
+    Ok(sqlx::query_as(
+        "SELECT id,card_id,filename,file_path,file_size,mime_type,created_at FROM attachments WHERE card_id=? AND id=?",
+    )
+    .bind(card)
+    .bind(id)
+    .fetch_optional(pool)
+    .await?)
+}
+
 pub async fn create(
     pool: &SqlitePool,
     p: &str,

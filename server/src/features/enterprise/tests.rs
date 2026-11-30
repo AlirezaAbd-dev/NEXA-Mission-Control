@@ -2356,3 +2356,213 @@ async fn new_tasks_prepend_when_position_precision_is_exhausted_and_preserve_exi
     assert_eq!(rows.iter().skip(1).map(|r|r.0.clone()).collect::<Vec<_>>(),before);
     assert!(rows.windows(2).all(|p|p[0].1 < p[1].1));
 }
+
+#[tokio::test]
+async fn mcp_task_attachments_are_discoverable_and_readable_only_by_authorized_users() {
+    use axum::{
+        body::{to_bytes, Body},
+        http::{Request, StatusCode},
+    };
+    use serde_json::Value;
+    use tokio_stream::StreamExt;
+    use tower::ServiceExt;
+
+    let mut state = fixture().await;
+    let folder = std::env::temp_dir().join(format!("mission-mcp-test-{}", uuid::Uuid::now_v7()));
+    std::sync::Arc::make_mut(&mut state.config).upload_dir = folder.to_string_lossy().into_owned();
+    let files = [
+        ("notes.txt", "یادداشت کار".as_bytes()),
+        ("image.png", b"\x89PNG\r\n\x1a\nfixture".as_slice()),
+        ("archive.bin", b"\x00\xff".as_slice()),
+        ("report.pdf", b"%PDF-1.4\n".as_slice()),
+    ];
+    let mut ids = Vec::new();
+    for (filename, data) in files {
+        let attachment = super::attachment_service::upload_service(
+            &state,
+            "owner",
+            "p",
+            "c1",
+            super::attachment_dto::Upload {
+                filename: filename.into(),
+                data: data.to_vec(),
+            },
+        )
+        .await
+        .unwrap();
+        ids.push(attachment.id);
+    }
+
+    let expires = (chrono::Utc::now() + chrono::Duration::hours(1)).to_rfc3339();
+    for user in ["viewer", "other"] {
+        crate::features::integrations::repository::create_token(
+            &state.pool,
+            user,
+            user,
+            user,
+            &format!("mc_test_{user}"),
+            &expires,
+        )
+        .await
+        .unwrap();
+    }
+    let app = crate::router::create_router(state.clone());
+    let request = |uri: &str, token: Option<&str>, name: &str, arguments: Value| {
+        let mut builder = Request::post(uri).header("content-type", "application/json");
+        if let Some(token) = token {
+            builder = builder.header("authorization", format!("Bearer {token}"));
+        }
+        builder
+            .body(Body::from(
+                json!({
+                    "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                    "params": {"name": name, "arguments": arguments}
+                })
+                .to_string(),
+            ))
+            .unwrap()
+    };
+    let detail = || json!({"task_id": "c1"});
+    let read = |task: &str, index: usize| json!({"task_id": task, "attachment_id": ids[index]});
+    let result = |response: axum::response::Response| async move {
+        assert_eq!(response.status(), StatusCode::OK);
+        let body = to_bytes(response.into_body(), 64 * 1024).await.unwrap();
+        serde_json::from_slice::<Value>(&body).unwrap()["result"].clone()
+    };
+
+    for token in [None, Some("mc_invalid")] {
+        let response = app
+            .clone()
+            .oneshot(request(
+                "/mcp",
+                token,
+                "mc_read_task_attachment",
+                read("c1", 0),
+            ))
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    }
+    let token = Some("mc_test_viewer");
+    let task = result(
+        app.clone()
+            .oneshot(request("/api/v1/mcp", token, "mc_get_task", detail()))
+            .await
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(task["isError"], false);
+    let metadata: Value =
+        serde_json::from_str(task["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(
+        metadata["attachments"].as_array().unwrap().len(),
+        files.len()
+    );
+    assert!(metadata["attachments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|item| item["id"] == ids[0]
+            && item["filename"] == "notes.txt"
+            && item.get("file_path").is_none()));
+
+    for (index, kind) in [(0, "text"), (1, "image"), (2, "resource"), (3, "resource")] {
+        let file = result(
+            app.clone()
+                .oneshot(request(
+                    "/mcp",
+                    token,
+                    "mc_read_task_attachment",
+                    read("c1", index),
+                ))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(file["isError"], false);
+        assert_eq!(file["content"][1]["type"], kind);
+        match kind {
+            "text" => assert_eq!(file["content"][1]["text"], "یادداشت کار"),
+            "image" => assert_eq!(file["content"][1]["mimeType"], "image/png"),
+            _ if index == 3 => assert_eq!(
+                file["content"][1]["resource"]["mimeType"],
+                "application/pdf"
+            ),
+            _ => assert_eq!(file["content"][1]["resource"]["blob"], "AP8="),
+        }
+    }
+    for (token, name, args) in [
+        (Some("mc_test_other"), "mc_get_task", detail()),
+        (
+            Some("mc_test_other"),
+            "mc_read_task_attachment",
+            read("c1", 0),
+        ),
+        (token, "mc_read_task_attachment", read("c2", 0)),
+    ] {
+        let denied = result(
+            app.clone()
+                .oneshot(request("/mcp", token, name, args))
+                .await
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(denied["isError"], true);
+        assert!(!denied.to_string().contains("یادداشت کار"));
+    }
+
+    let events = app
+        .clone()
+        .oneshot(
+            Request::get("/mcp/sse?token=mc_test_viewer")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(events.status(), StatusCode::OK);
+    let mut stream = events.into_body().into_data_stream();
+    let first_event = stream.next().await.unwrap().unwrap();
+    let endpoint = std::str::from_utf8(&first_event)
+        .unwrap()
+        .lines()
+        .find_map(|line| line.strip_prefix("data: "))
+        .unwrap();
+    assert!(!endpoint.contains("mc_test_viewer"));
+    let response = app
+        .clone()
+        .oneshot(request(
+            endpoint,
+            Some("mc_test_other"),
+            "mc_read_task_attachment",
+            read("c1", 0),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let response = app
+        .clone()
+        .oneshot(request(
+            endpoint,
+            None,
+            "mc_read_task_attachment",
+            read("c1", 0),
+        ))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::ACCEPTED);
+    let message = stream.next().await.unwrap().unwrap();
+    assert!(std::str::from_utf8(&message)
+        .unwrap()
+        .contains("یادداشت کار"));
+
+    crate::features::integrations::repository::revoke(&state.pool, "viewer", "viewer")
+        .await
+        .unwrap();
+    let response = app
+        .oneshot(request(endpoint, None, "mc_get_task", detail()))
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+    tokio::fs::remove_dir_all(folder).await.unwrap();
+}

@@ -133,7 +133,7 @@ In Gemini Web ➔ **Settings / Connectors** ➔ **Custom** ➔ **Connect to an M
   ```
   *(Or `https://tasks.nexasmart.net/api/v1/mcp?token=YOUR_PERSONAL_TOKEN_HERE`)*
 - **Additional settings**: Leave Client ID / Client secret blank.
-- Click **Next** to establish the connection. All 9 Mission Control tools (`mc_*`) will be instantly recognized by Gemini Web.
+- Click **Next** to establish the connection. All 10 Mission Control tools (`mc_*`) will be instantly recognized by Gemini Web.
 
 ---
 
@@ -145,8 +145,11 @@ In Gemini Web ➔ **Settings / Connectors** ➔ **Custom** ➔ **Connect to an M
 | `mc_list_projects` | Lists projects within a workspace | `workspace_id` |
 | `mc_get_board` | Returns columns, IDs, and positions for a board | `project_id` |
 | `mc_list_tasks` | Searches and filters tasks | `project_id`, `column_id` *(optional)*, `query` *(optional)* |
-| `mc_get_task` | Fetches full task details, checklists, and comments | `task_id` |
+| `mc_get_task` | Fetches full task details, checklists, comments, and attachment metadata | `task_id` |
+| `mc_read_task_attachment` | Read one task attachment as an image, UTF-8 text, or an embedded binary file | `task_id`, `attachment_id` |
 | `mc_create_task` | Creates a new task in a specified column | `project_id`, `column_id`, `title`, `description` *(optional)*, `priority` *(optional)* |
 | `mc_update_task` | Updates task title, description, priority, or due date | `task_id`, `title` *(optional)*, `description` *(optional)*, `priority` *(optional)* |
 | `mc_move_task` | Transitions task to another column | `task_id`, `target_column_id` |
 | `mc_add_comment` | Appends a comment/report to a task | `task_id`, `comment` |
+
+Use the attachment ID from `mc_get_task` to read a file up to 10 MB. The token holder needs permission to view the task. The standalone MCP client uses the hosted MCP endpoint for both task details and attachment reads.

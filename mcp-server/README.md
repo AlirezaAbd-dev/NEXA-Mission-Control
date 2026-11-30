@@ -12,7 +12,7 @@ Engineered in **Rust** to provide:
 
 ## 🛠 Features & Supported Tools
 
-The MCP server connects to Mission Control via API token (`Bearer mc_...`) and exposes 9 tools:
+The MCP server connects to Mission Control via API token (`Bearer mc_...`) and exposes 10 tools:
 
 | Tool | Description | Key Parameters |
 |---|---|---|
@@ -20,11 +20,14 @@ The MCP server connects to Mission Control via API token (`Bearer mc_...`) and e
 | `mc_list_projects` | List projects in a workspace | `workspace_id` (optional) |
 | `mc_get_board` | Get board structure & column IDs (To Do, In Progress, Done, etc.) | `project_id` |
 | `mc_list_tasks` | List tasks/cards (optional filter by column or text search) | `project_id`, `column_id` (optional), `query` (optional) |
-| `mc_get_task` | Get full task details, description, checklists, and comments | `task_id` |
+| `mc_get_task` | Get full task details, description, checklists, comments, and attachment metadata | `task_id` |
+| `mc_read_task_attachment` | Read one task attachment as an image, UTF-8 text, or an embedded binary file | `task_id`, `attachment_id` |
 | `mc_create_task` | Create a new task/card in a column | `project_id`, `column_id`, `title`, `description`, `priority` |
 | `mc_update_task` | Update title, description, priority, or due date | `task_id`, `title`, `description`, `priority`, `due_date` |
 | `mc_move_task` | Move task to another column (e.g. To Do ➔ In Progress ➔ Done) | `task_id`, `target_column_id` |
 | `mc_add_comment` | Post a progress note or report to a task | `task_id`, `comment` |
+
+Use the attachment ID from `mc_get_task` to read a file up to 10 MB. The token holder needs permission to view the task. The standalone MCP client uses the hosted MCP endpoint for both task details and attachment reads.
 
 ---
 

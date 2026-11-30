@@ -199,7 +199,7 @@ export function McpManualModal({
                   <li>{tr("Paste the copied URL above into the")}<strong>{tr("MCP server URL")}</strong>{" "}{tr("input.")}</li>
                   <li>{tr("Leave")}<strong>{tr("Additional settings")}</strong>{" "}{tr("(Client ID and Client secret)")}{" "}<em>{tr("empty")}</em>.
                   </li>
-                  <li>{tr("Click")}<strong>{tr("Next")}</strong>{tr(". Gemini Web will instantly handshake and register all 9 Mission Control tools!")}</li>
+                  <li>{tr("Click")}<strong>{tr("Next")}</strong>{tr(". Gemini Web will instantly handshake and register all 10 Mission Control tools!")}</li>
                 </ol>
               </div>
             </div>
@@ -272,7 +272,8 @@ export function McpManualModal({
                     { tool: "mc_list_projects", desc: "List projects inside workspace", params: "workspace_id (optional)" },
                     { tool: "mc_get_board", desc: "Get board layout, stages and column IDs", params: "project_id" },
                     { tool: "mc_list_tasks", desc: "Query, search and filter cards on board", params: "project_id, column_id?, query?" },
-                    { tool: "mc_get_task", desc: "Full task metadata, checklists and comments", params: "task_id" },
+                    { tool: "mc_get_task", desc: "Task details, comments and attachment metadata", params: "task_id" },
+                    { tool: "mc_read_task_attachment", desc: "Read a file attached to a task", params: "task_id, attachment_id" },
                     { tool: "mc_create_task", desc: "Create a new task in any board column", params: "project_id, column_id, title, description?, priority?, due_date?, story_points?" },
                     { tool: "mc_update_task", desc: "Modify title, description, priority or deadline", params: "task_id, title?, description?, priority?, due_date?" },
                     { tool: "mc_move_task", desc: "Transition cards across Kanban stages", params: "task_id, target_column_id" },

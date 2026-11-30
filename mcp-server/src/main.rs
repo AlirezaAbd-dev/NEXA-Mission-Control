@@ -95,9 +95,10 @@ async fn handle_request(client: &MissionControlClient, method: &str, params: &Va
                 .unwrap_or_default();
             let args = params.get("arguments").cloned().unwrap_or(json!({}));
 
-            let result = dispatch_tool(client, tool_name, &args).await;
-            match result {
-                Ok(content_text) => Ok(json!({
+            let result = if matches!(tool_name, "mc_get_task" | "mc_read_task_attachment") {
+                client.call_mcp_tool(tool_name, &args).await
+            } else {
+                dispatch_tool(client, tool_name, &args).await.map(|content_text| json!({
                     "content": [
                         {
                             "type": "text",
@@ -105,7 +106,10 @@ async fn handle_request(client: &MissionControlClient, method: &str, params: &Va
                         }
                     ],
                     "isError": false
-                })),
+                }))
+            };
+            match result {
+                Ok(result) => Ok(result),
                 Err(err) => Ok(json!({
                     "content": [
                         {
@@ -170,22 +174,6 @@ async fn dispatch_tool(client: &MissionControlClient, name: &str, args: &Value) 
             } else {
                 Ok(serde_json::to_string_pretty(&raw_cards)?)
             }
-        }
-
-        "mc_get_task" => {
-            let task_id = args
-                .get("task_id")
-                .and_then(|v| v.as_str())
-                .ok_or_else(|| anyhow::anyhow!("Missing required argument 'task_id'"))?;
-
-            let mut card = client.get_card(task_id).await?;
-            let comments = client.get_comments(task_id).await.unwrap_or(json!([]));
-
-            if let Some(obj) = card.as_object_mut() {
-                obj.insert("comments".to_string(), comments);
-            }
-
-            Ok(serde_json::to_string_pretty(&card)?)
         }
 
         "mc_create_task" => {

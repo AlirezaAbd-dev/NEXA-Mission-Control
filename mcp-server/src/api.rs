@@ -118,9 +118,26 @@ impl MissionControlClient {
         self.request(reqwest::Method::GET, &endpoint, None).await
     }
 
-    pub async fn get_card(&self, card_id: &str) -> Result<Value> {
-        let endpoint = format!("/cards/{}", urlencoding::encode(card_id));
-        self.request(reqwest::Method::GET, &endpoint, None).await
+    pub async fn call_mcp_tool(&self, name: &str, args: &Value) -> Result<Value> {
+        let response = self
+            .request(
+                reqwest::Method::POST,
+                "/mcp",
+                Some(json!({
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {"name": name, "arguments": args}
+                })),
+            )
+            .await?;
+        response.get("result").cloned().ok_or_else(|| {
+            let message = response
+                .pointer("/error/message")
+                .and_then(Value::as_str)
+                .unwrap_or("Missing tool result");
+            anyhow!("Mission Control MCP error: {}", message)
+        })
     }
 
     pub async fn create_card(&self, payload: Value) -> Result<Value> {
@@ -139,11 +156,6 @@ impl MissionControlClient {
             "position": position.unwrap_or(65535),
         });
         self.request(reqwest::Method::POST, &endpoint, Some(body)).await
-    }
-
-    pub async fn get_comments(&self, card_id: &str) -> Result<Value> {
-        let endpoint = format!("/comments?card_id={}", urlencoding::encode(card_id));
-        self.request(reqwest::Method::GET, &endpoint, None).await
     }
 
     pub async fn add_comment(&self, card_id: &str, body: &str, is_internal: bool) -> Result<Value> {

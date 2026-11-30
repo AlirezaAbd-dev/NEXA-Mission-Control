@@ -61,7 +61,7 @@ pub fn get_tools() -> Value {
         },
         {
             "name": "mc_get_task",
-            "description": "Get comprehensive details of a specific task by its ID, including description, priority, assignees, checklists, and comments.",
+            "description": "Get comprehensive details of a specific task by its ID, including description, priority, assignees, checklists, comments, and attachment metadata.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -72,6 +72,19 @@ pub fn get_tools() -> Value {
                 },
                 "required": ["task_id"]
             }
+        },
+        {
+            "name": "mc_read_task_attachment",
+            "description": "Read the contents of an attachment from a task. Use mc_get_task to find its attachment ID. Returns images, UTF-8 text, or embedded binary data.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "task_id": { "type": "string", "description": "The task/card ID." },
+                    "attachment_id": { "type": "string", "description": "The attachment ID from mc_get_task." }
+                },
+                "required": ["task_id", "attachment_id"]
+            },
+            "annotations": { "readOnlyHint": true }
         },
         {
             "name": "mc_create_task",
